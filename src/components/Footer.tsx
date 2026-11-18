@@ -43,9 +43,9 @@ export default function Footer() {
             </div>
           </div>
           <p className="text-sm text-sky-100 leading-relaxed max-w-md">
-            Panama Maritime Training Services, Inc. est une compagnie de formation maritime créée en 1998,
-            autorisée par l'Autorité maritime du Panama (AMP) et d'autres administrations maritimes internationales
-            à mener des formations conformes à la convention STCW, y compris les amendements de Manille de 2010.
+            Panama Maritime Training Services, Inc. is a maritime training company established in 1998,
+            authorized by the Panama Maritime Authority (AMP) and other international maritime administrations
+            to conduct STCW-compliant training, including the 2010 Manila Amendments.
           </p>
 
           <div className="mt-6 pt-5 border-t border-white/20 text-xs text-sky-200 space-y-2">
@@ -85,7 +85,7 @@ export default function Footer() {
         {/* Colonne 2 : Navigation avec flèches » (comme dans l'image 3) */}
         <div className="md:col-span-3">
           <h4 className="font-bold text-white mb-5 uppercase tracking-wider text-xs border-b border-white/20 pb-2">
-            Liens rapides
+            Quick Links
           </h4>
           <ul className="space-y-3 text-sm text-sky-100">
             <li>
@@ -95,27 +95,27 @@ export default function Footer() {
             </li>
             <li>
               <Link to="/register" className="hover:text-amber-300 transition-colors flex items-center gap-1.5">
-                <span>Postulez pour nos cours</span> <span className="text-amber-300 font-bold">»</span>
+                <span>Apply for our courses</span> <span className="text-amber-300 font-bold">»</span>
               </Link>
             </li>
             <li>
               <Link to="/verification" className="hover:text-amber-300 transition-colors flex items-center gap-1.5">
-                <span>Vérification de documents</span> <span className="text-amber-300 font-bold">»</span>
+                <span>Document verification</span> <span className="text-amber-300 font-bold">»</span>
               </Link>
             </li>
             <li>
               <Link to="/about" className="hover:text-amber-300 transition-colors flex items-center gap-1.5">
-                <span>À propos de PMTS</span> <span className="text-amber-300 font-bold">»</span>
+                <span>About PMTS</span> <span className="text-amber-300 font-bold">»</span>
               </Link>
             </li>
             <li>
               <Link to="/volunteers" className="hover:text-amber-300 transition-colors flex items-center gap-1.5">
-                <span>Devenir un instructeur</span> <span className="text-amber-300 font-bold">»</span>
+                <span>Become an instructor</span> <span className="text-amber-300 font-bold">»</span>
               </Link>
             </li>
             <li>
               <Link to="/contact" className="hover:text-amber-300 transition-colors flex items-center gap-1.5">
-                <span>Contactez-Nous</span> <span className="text-amber-300 font-bold">»</span>
+                <span>Contact Us</span> <span className="text-amber-300 font-bold">»</span>
               </Link>
             </li>
           </ul>
@@ -124,30 +124,30 @@ export default function Footer() {
         {/* Colonne 3 : Newsletter (comme dans l'image 3) */}
         <div className="md:col-span-4">
           <h4 className="font-bold text-white mb-3 uppercase tracking-wider text-xs border-b border-white/20 pb-2">
-            Newsletter maritime
+            Maritime Newsletter
           </h4>
           <p className="text-sm text-sky-100 leading-relaxed mb-4">
-            Abonnez-vous à notre newsletter pour recevoir des informations à jour sur les cours STCW et les nouvelles maritimes.
+            Subscribe to our newsletter to receive up-to-date information on STCW courses and maritime news.
           </p>
 
           {subscribed ? (
             <div className="p-4 rounded-lg bg-white/20 border border-white/30 text-white text-sm flex items-center gap-3">
               <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
-              <span>Merci pour votre inscription à la newsletter PMTS !</span>
+              <span>Thank you for subscribing to the PMTS newsletter!</span>
             </div>
           ) : (
             <form onSubmit={handleSubscribe} className="space-y-3">
               <input
                 type="email"
                 required
-                placeholder="Votre Email"
+                placeholder="Your Email"
                 value={subEmail}
                 onChange={(e) => setSubEmail(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-lg bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
               />
               <input
                 type="text"
-                placeholder="Votre Nom"
+                placeholder="Your Name"
                 value={subName}
                 onChange={(e) => setSubName(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-lg bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
@@ -166,7 +166,7 @@ export default function Footer() {
       <div className="relative z-10 border-t border-white/15 bg-[#144f94]/60">
         <div className="container-app py-5 flex flex-col sm:flex-row items-center justify-between text-xs text-sky-200 gap-3">
           <p>
-            © Panama Maritime Training Services, Inc. 1998 - {new Date().getFullYear()}. Tous droits réservés.
+            © Panama Maritime Training Services, Inc. 1998 - {new Date().getFullYear()}. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
             <span>AMP · IMO · STCW · ISO 9001:2015</span>

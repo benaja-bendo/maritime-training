@@ -303,7 +303,7 @@ export default function RegistrationPage() {
 
         <div className="container-app relative z-10">
           <span className="inline-block text-xs font-bold uppercase tracking-wider text-amber-300 bg-white/10 px-3 py-1 rounded-full mb-3 backdrop-blur-sm">
-            Online Training & Inscription
+            Online Training & Registration
           </span>
           <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white">
             Course Registration

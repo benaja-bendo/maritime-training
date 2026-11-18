@@ -21,104 +21,104 @@ import { SITE } from '@/config/site';
 const VALUES = [
   {
     icon: Target,
-    title: 'Rigueur & Conformité',
-    text: 'Chaque programme respecte ou dépasse les exigences de l’OMI, de la convention STCW (amendements de Manille 2010) et de l’AMP.',
+    title: 'Rigor & Compliance',
+    text: 'Every programme meets or exceeds the requirements of the IMO, the STCW Convention (2010 Manila Amendments), and the AMP.',
   },
   {
     icon: Globe,
-    title: 'Accessibilité Mondiale',
-    text: 'Formations en présentiel à Panama et plateforme e-learning 24/7 permettant aux gens de mer d’étudier selon leur rythme et leurs embarquements.',
+    title: 'Global Accessibility',
+    text: 'Classroom courses in Panama City and a 24/7 e-learning platform allowing seafarers to study at their own pace between contracts.',
   },
   {
     icon: ShieldCheck,
-    title: 'Certification Authentique',
-    text: 'Certificats officiels enregistrés dans notre base de données nationale et vérifiables instantanément en ligne via le portail officiel.',
+    title: 'Authentic Certification',
+    text: 'Official certificates registered in our maritime database and verifiable instantly online through the official portal.',
   },
   {
     icon: Award,
-    title: 'Excellence Pédagogique',
-    text: 'Instructeurs professionnels en activité ou capitaines seniors cumulant des décennies d’expérience réelle à la mer.',
+    title: 'Educational Excellence',
+    text: 'Active maritime professionals, chief engineers, and master mariners with decades of real-world seagoing command experience.',
   },
 ];
 
 const TIMELINE = [
-  { year: '1998', text: 'Fondation à Panama City par une équipe d’officiers de marine marchande expérimentés' },
-  { year: '2005', text: 'Obtention de l’accréditation officielle de l’Autorité maritime du Panama (AMP) en tant qu’Authorized Training Center' },
-  { year: '2010', text: 'Mise en conformité complète avec les amendements de Manille de la convention STCW' },
-  { year: '2015', text: 'Certification internationale de gestion de la qualité ISO 9001:2015 (Global Group / UKAS 5965)' },
-  { year: '2020', text: 'Déploiement de la plateforme e-learning avec accès permanent et simulateurs de navigation 360°' },
-  { year: '2026', text: 'Plus de 2 000 officiers et marins certifiés à travers plus de 40 nationalités à l’international' },
+  { year: '1998', text: 'Founded in Panama City by an experienced team of merchant marine officers' },
+  { year: '2005', text: 'Awarded official accreditation by the Panama Maritime Authority (AMP) as an Authorized Training Center' },
+  { year: '2010', text: 'Full compliance implemented for the 2010 Manila Amendments to the STCW Convention' },
+  { year: '2015', text: 'Awarded ISO 9001:2015 international quality management certification (Global Group / UKAS 5965)' },
+  { year: '2020', text: 'Launch of the 24/7 e-learning platform with permanent lifetime access and 360° bridge simulation reviews' },
+  { year: '2026', text: 'Over 2,000 officers and seafarers certified across more than 40 international nationalities' },
 ];
 
 const INSTRUCTORS = [
   {
     initials: 'AM',
     name: 'Capt. Alejandro Morales',
-    role: 'Directeur de la formation — Pont',
-    credentials: 'Master Mariner (Illimité), 22 ans de navigation',
-    bio: 'Le capitaine Morales est titulaire d’un brevet de capitaine au long cours illimité. Il supervise les programmes d’officiers de pont et la formation sur simulateur de passerelle.',
+    role: 'Director of Training — Deck',
+    credentials: 'Master Mariner (Unlimited), 22 years at sea',
+    bio: 'Captain Morales holds an Unlimited Master Mariner license. He oversees the deck officer programmes and full-mission bridge simulator training.',
   },
   {
     initials: 'RV',
     name: 'Chief Eng. Ricardo Vásquez',
-    role: 'Directeur de la formation — Machine',
-    credentials: 'Chef mécanicien (Illimité), 18 ans en mer',
-    bio: 'Le chef Vásquez cumule 18 années d’expérience sur pétroliers et porte-conteneurs. Il dirige l’ensemble des programmes machine et simulateurs de propulsion.',
+    role: 'Director of Training — Engine',
+    credentials: 'Chief Engineer (Unlimited), 18 years at sea',
+    bio: 'Chief Engineer Vásquez brings 18 years of experience on oil tankers and container ships. He directs all engineering programmes and propulsion simulation.',
   },
   {
     initials: 'MF',
     name: 'Dr. María Fernández',
-    role: 'Responsable formation médicale & secours',
-    credentials: 'MD, médecin maritime, instructrice STCW',
-    bio: 'Le Dr Fernández associe son doctorat en médecine à une spécialisation de santé maritime pour diriger les formations de soins médicaux d’urgence et de premiers secours en mer.',
+    role: 'Head of Maritime Medical & Emergency Training',
+    credentials: 'MD, Maritime Medical Doctor, STCW Certified Instructor',
+    bio: 'Dr. Fernández combines her medical doctorate with maritime health specialization to lead emergency medical care, medical first aid, and offshore rescue modules.',
   },
   {
     initials: 'JD',
     name: 'Capt. Jean-Pierre Dubois',
-    role: 'Instructeur principal — Offshore & Survie',
-    credentials: 'Capitaine, Évaluateur OPITO, 15 ans offshore',
-    bio: 'Le capitaine Dubois apporte 15 années d’expertise sur plates-formes pétrolières offshore et dirige les exercices de survie en mer et de lutte contre l’incendie.',
+    role: 'Senior Instructor — Offshore Operations & Sea Survival',
+    credentials: 'Master, OPITO Assessor, 15 years offshore',
+    bio: 'Captain Dubois brings 15 years of offshore platform expertise and directs practical sea survival, fast rescue boat, and advanced firefighting drills.',
   },
 ];
 
 const FACILITIES = [
   {
     icon: Compass,
-    title: 'Simulateur de passerelle 360°',
-    text: 'Simulateur complet de passerelle avec visuel panoramique 360°, radar, ARPA, ECDIS et SMDSM capable de reproduire tout type de navire et conditions météo.',
+    title: '360° Full-Mission Bridge Simulator',
+    text: 'Panoramic full-mission bridge simulator with 360° visual display, ARPA radar, ECDIS, and GMDSS capable of simulating all ship types and adverse sea states.',
   },
   {
     icon: Cog,
-    title: 'Simulateur salle des machines',
-    text: 'Simulateur haute fidélité pour systèmes de propulsion diesel, vapeur et turbine à gaz – utilisé pour la gestion des ressources machine OMI 2.07.',
+    title: 'Engine Room Simulator',
+    text: 'High-fidelity engine room simulator for diesel, steam, and gas turbine propulsion systems – utilized for IMO 2.07 Engine Resource Management.',
   },
   {
     icon: Flame,
-    title: 'Terrain d’exercices incendie',
-    text: 'Zone d’entraînement extérieure avec feux réels, systèmes à mousse et appareils respiratoires autonomes pour la lutte avancée contre l’incendie OMI 2.03.',
+    title: 'Firefighting Training Ground',
+    text: 'Outdoor practical training facility with live fire scenarios, foam suppression systems, and self-contained breathing apparatus (SCBA) for IMO 2.03 Advanced Firefighting.',
   },
   {
     icon: LifeBuoy,
-    title: 'Bassin de survie & sauvetage',
-    text: 'Bassin intérieur chauffé pour manœuvres pratiques d’embarcations de sauvetage, radeaux et combinaisons d’immersion (OMI 1.19, 1.23).',
+    title: 'Survival & Rescue Pool',
+    text: 'Specialized indoor heated pool for practical lifeboat, liferaft, and immersion suit launch and boarding drills (IMO 1.19, 1.23).',
   },
   {
     icon: MonitorPlay,
-    title: 'Plateforme e-learning 24/7',
-    text: 'Plateforme en ligne sécurisée permettant l’étude théorique à distance avec accès à vie pour tous les marins inscrits.',
+    title: '24/7 E-Learning Platform',
+    text: 'Secure online learning platform enabling self-paced theoretical study with lifetime access for all enrolled seafarers.',
   },
   {
     icon: Stethoscope,
-    title: 'Salle de formation médicale',
-    text: 'Équipée de mannequins de réanimation avancés, défibrillateurs et matériel de traumatologie pour les cours de premiers secours maritimes.',
+    title: 'Maritime Medical Suite',
+    text: 'Equipped with advanced resuscitation manikins, automated external defibrillators (AED), and trauma kits for maritime medical first aid training.',
   },
 ];
 
 const ACCREDITATIONS = [
   { code: 'AMP', name: 'Autoridad Marítima de Panamá', desc: 'Authorized Training Center' },
-  { code: 'IMO', name: 'Organisation Maritime Internationale', desc: 'Normes mondiales STCW' },
-  { code: 'ISO 9001', name: 'Global Group · UKAS 5965', desc: 'Certification qualité ISO 9001:2015' },
-  { code: 'STCW', name: 'Convention STCW 2010', desc: 'Amendements de Manille' },
+  { code: 'IMO', name: 'International Maritime Organization', desc: 'STCW Global Standards' },
+  { code: 'ISO 9001', name: 'Global Group · UKAS 5965', desc: 'ISO 9001:2015 Quality Certified' },
+  { code: 'STCW', name: 'STCW 2010 Convention', desc: 'Manila Amendments' },
 ];
 
 function SectionHead({
@@ -156,15 +156,15 @@ export default function AboutPage() {
         <div className="container-app relative z-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-bold uppercase tracking-wider mb-4">
             <Anchor className="w-3.5 h-3.5 text-amber-300" />
-            Depuis 1998 · Authorized Training Center
+            Since 1998 · Authorized Training Center
           </div>
           <h1 className="text-3xl sm:text-5xl font-bold text-white max-w-3xl">
-            À propos de {SITE.name}
+            About {SITE.name}
           </h1>
           <p className="mt-4 text-sky-100 max-w-3xl text-lg leading-relaxed font-normal">
-            Compagnie de formation maritime autorisée par l'Autorité maritime du Panama (AMP)
-            et certifiée ISO 9001:2015. Plus de 25 ans au service de la formation des gens de mer
-            à travers le monde.
+            Maritime training company authorized by the Panama Maritime Authority (AMP)
+            and certified under ISO 9001:2015. Over 25 years dedicated to seafarer education
+            across the globe.
           </p>
         </div>
       </section>
@@ -173,15 +173,15 @@ export default function AboutPage() {
       <section className="relative py-16 md:py-24 overflow-hidden bg-white dark:bg-[#0a192f] transition-colors duration-200">
         <div className="container-app grid grid-cols-1 lg:grid-cols-5 gap-12 items-start">
           <div className="lg:col-span-2 lg:sticky lg:top-28">
-            <span className="section-label">Notre vocation</span>
+            <span className="section-label">Our Mission</span>
             <h2 className="mt-2 text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white">
-              Une formation d'excellence accessible partout
+              Excellence in Maritime Training Accessible Worldwide
             </h2>
             <p className="mt-5 text-slate-600 dark:text-slate-300 leading-relaxed text-base">
-              Fondée en 1998, {SITE.name} a pour mission d'offrir aux officiers, cadets et marins
-              des programmes de formation rigoureux répondant aux normes internationales les plus exigeantes.
-              Grâce à notre formule hybride combinant e-learning moderne et sessions pratiques à Panama,
-              chaque marin peut progresser sans interrompre sa carrière en mer.
+              Established in 1998, {SITE.name} delivers rigorous maritime training programmes
+              adhering to the highest international standards. Through our blended methodology
+              combining modern online e-learning with practical sessions in Panama, seafarers can
+              advance their qualifications without disrupting their careers at sea.
             </p>
           </div>
 
@@ -203,18 +203,18 @@ export default function AboutPage() {
       <section className="relative py-16 md:py-24 overflow-hidden bg-slate-50 dark:bg-[#0c1f38] border-y border-sky-100 dark:border-sky-950 transition-colors duration-200">
         <div className="container-app grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
           <div>
-            <span className="section-label">Notre histoire</span>
+            <span className="section-label">Our Heritage</span>
             <h2 className="mt-2 text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white">
-              25 ans d'engagement maritime
+              25 Years of Maritime Commitment
             </h2>
             <p className="mt-5 text-slate-600 dark:text-slate-300 leading-relaxed">
-              Créée en 1998 par des officiers de la marine marchande, {SITE.name} s’est développée
-              pour devenir l'un des centres de formation maritime les plus reconnus d'Amérique latine,
-              accrédité par l'Autorité Maritime du Panama (AMP) et audité sous la norme ISO 9001:2015.
+              Founded in 1998 by merchant marine officers, {SITE.name} has grown to become
+              one of the most recognized maritime training centers in Latin America, accredited by
+              the Panama Maritime Authority (AMP) and audited under the ISO 9001:2015 standard.
             </p>
             <p className="mt-4 text-slate-600 dark:text-slate-300 leading-relaxed">
-              Aujourd'hui, nos diplômés naviguent sur les plus grandes flottes internationales :
-              porte-conteneurs, pétroliers, navires de servitude offshore et navires de passagers.
+              Today, our alumni serve across the world's leading commercial fleets: container ships,
+              tankers, offshore support vessels, and passenger liners.
             </p>
           </div>
 
@@ -233,9 +233,8 @@ export default function AboutPage() {
       {/* Instructeurs */}
       <section className="relative py-16 md:py-24 overflow-hidden bg-white dark:bg-[#0a192f] transition-colors duration-200">
         <div className="container-app">
-          <SectionHead label="Notre équipe" title="Nos instructeurs maritimes">
-            Tous les instructeurs de PMTS sont des officiers supérieurs brevetés ayant une longue expérience
-            du commandement en mer.
+          <SectionHead label="Our Faculty" title="Maritime Instructors">
+            All PMTS instructors are licensed senior maritime officers with extensive command experience at sea.
           </SectionHead>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {INSTRUCTORS.map((p) => (
@@ -263,8 +262,8 @@ export default function AboutPage() {
       {/* Installations */}
       <section className="relative py-16 md:py-24 overflow-hidden bg-slate-50 dark:bg-[#0c1f38] border-y border-sky-100 dark:border-sky-950 transition-colors duration-200">
         <div className="container-app">
-          <SectionHead label="Panama City" title="Nos installations d'entraînement">
-            Notre centre de formation est doté de simulateurs de dernière génération et d'aires d'exercices pratiques.
+          <SectionHead label="Panama City" title="Our Training Facilities">
+            Our academy is equipped with latest-generation simulators and practical training grounds.
           </SectionHead>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {FACILITIES.map((f) => (
@@ -283,7 +282,7 @@ export default function AboutPage() {
       {/* Accréditations */}
       <section className="relative py-14 overflow-hidden bg-white dark:bg-[#0a192f] transition-colors duration-200">
         <div className="container-app">
-          <h2 className="text-center section-label">Accréditations officielles</h2>
+          <h2 className="text-center section-label">Official Accreditations</h2>
           <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {ACCREDITATIONS.map((a) => (
               <div key={a.code} className="text-center px-4 py-5 bg-white dark:bg-[#112240] border border-sky-200 dark:border-sky-900/70 rounded-xl shadow-xs">
@@ -300,20 +299,20 @@ export default function AboutPage() {
       <section className="relative py-16 md:py-20 overflow-hidden bg-gradient-to-r from-sky-50 via-white to-sky-50 dark:from-[#0c1f38] dark:via-[#0a192f] dark:to-[#0c1f38] border-t border-sky-100 dark:border-sky-950 transition-colors duration-200">
         <div className="container-app text-center max-w-2xl mx-auto">
           <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white">
-            Prêt à faire évoluer votre carrière maritime ?
+            Ready to Advance Your Maritime Career?
           </h2>
           <p className="mt-4 text-slate-600 dark:text-slate-300 text-lg">
-            Choisissez vos formations et inscrivez-vous en ligne, ou contactez notre équipe pour toute question.
+            Choose your training programmes and register online, or get in touch with our team for any assistance.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link to="/register" className="btn-primary">
               <GraduationCap className="w-4 h-4" />
-              S'inscrire en ligne
+              Register Online
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link to="/contact" className="btn-secondary">
               <MessageCircle className="w-4 h-4" />
-              Contactez-nous
+              Contact Us
             </Link>
           </div>
         </div>

@@ -6,10 +6,10 @@ import { useTheme } from '@/context/ThemeContext';
 
 const links = [
   { to: '/', label: 'Home' },
-  { to: '/about', label: 'À propos' },
-  { to: '/courses', label: 'Cours' },
-  { to: '/verification', label: 'Vérification' },
-  { to: '/volunteers', label: 'Volontaires' },
+  { to: '/about', label: 'About' },
+  { to: '/courses', label: 'Courses' },
+  { to: '/verification', label: 'Verification' },
+  { to: '/volunteers', label: 'Volunteers' },
   { to: '/contact', label: 'Contact' },
 ];
 
@@ -83,8 +83,8 @@ export default function Header() {
             type="button"
             onClick={toggleTheme}
             className="p-2 rounded-lg border border-sky-200 bg-sky-50/50 text-slate-700 hover:text-[#1b64b8] hover:border-[#1b64b8] dark:border-sky-900 dark:bg-[#112240] dark:text-slate-200 dark:hover:text-sky-300 transition-all"
-            aria-label={isDark ? 'Passer au mode clair' : 'Passer au mode sombre'}
-            title={isDark ? 'Passer au mode clair' : 'Passer au mode sombre'}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             {isDark ? (
               <Sun className="w-4 h-4 text-amber-400" />
@@ -98,7 +98,7 @@ export default function Header() {
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#dfa716] text-slate-950 text-sm font-bold shadow-sm hover:bg-[#ebd06c] hover:shadow transition-all"
           >
             <GraduationCap className="w-4 h-4" />
-            Inscrivez-vous
+            Register Now
           </Link>
         </div>
 
@@ -107,7 +107,7 @@ export default function Header() {
             type="button"
             onClick={toggleTheme}
             className="p-2 rounded-lg border border-sky-200 bg-sky-50 text-slate-700 dark:border-sky-900 dark:bg-[#112240] dark:text-slate-200"
-            aria-label={isDark ? 'Passer au mode clair' : 'Passer au mode sombre'}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             {isDark ? (
               <Sun className="w-4 h-4 text-amber-400" />
@@ -152,7 +152,7 @@ export default function Header() {
               className="btn-primary mt-2 text-center"
             >
               <GraduationCap className="w-4 h-4 inline mr-1" />
-              Inscrivez-vous aujourd'hui
+              Register Today
             </Link>
           </nav>
         </div>

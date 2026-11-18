@@ -47,11 +47,11 @@ export default function CourseDetailPage() {
     return (
       <div className="pt-16 md:pt-20 min-h-[60vh] flex flex-col items-center justify-center text-center px-4 bg-slate-50 dark:bg-[#0a192f]">
         <BookOpen className="w-12 h-12 text-slate-400 mb-4" />
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Formation non trouvée</h1>
-        <p className="mt-2 text-slate-600 dark:text-slate-300">Ce cours n'existe pas ou a été déplacé.</p>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Course Not Found</h1>
+        <p className="mt-2 text-slate-600 dark:text-slate-300">This course does not exist or has been relocated.</p>
         <Link to="/courses" className="btn-royal mt-6">
           <ArrowLeft className="w-4 h-4" />
-          Retour au catalogue
+          Back to Course Catalog
         </Link>
       </div>
     );
@@ -75,7 +75,7 @@ export default function CourseDetailPage() {
             className="inline-flex items-center gap-1.5 text-sky-200 text-sm font-bold mb-4 hover:text-white w-fit drop-shadow"
           >
             <ArrowLeft className="w-4 h-4" />
-            Catalogue des cours
+            Course Catalog
           </Link>
           <div className="flex flex-wrap gap-2 mb-3">
             {course.imo_number && (
@@ -101,15 +101,15 @@ export default function CourseDetailPage() {
             {[
               {
                 icon: Calendar,
-                label: 'Durée',
+                label: 'Duration',
                 value: course.duration_days != null ? formatDays(course.duration_days) : '—',
               },
               {
                 icon: Clock,
-                label: 'Heures',
+                label: 'Hours',
                 value: course.duration_hours != null ? formatHours(course.duration_hours) : '—',
               },
-              { icon: Tag, label: 'Catégorie', value: course.category },
+              { icon: Tag, label: 'Category', value: course.category },
             ].map((fact) => (
               <div key={fact.label} className="card p-5 flex items-center gap-4 bg-white dark:bg-[#112240] border border-sky-100 dark:border-sky-950 shadow-sm">
                 <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-sky-50 dark:bg-sky-950/70 text-[#1b64b8] dark:text-sky-300 shrink-0">
@@ -125,19 +125,19 @@ export default function CourseDetailPage() {
 
           {/* Description */}
           <div className="bg-white dark:bg-[#112240] p-6 sm:p-8 rounded-2xl border border-sky-100 dark:border-sky-950 shadow-sm mb-8">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-4">Présentation du cours</h2>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-4">Course Overview</h2>
             {course.framework === 'industry' ? (
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-base">
-                Ce cours est destiné aux fonctions d'opérations offshore et spécialisées. Le programme,
-                la durée, le tarif ainsi que l'autorité de référence pour la délivrance du certificat
-                sont validés par notre équipe avant votre inscription.
+                This course is tailored for offshore and specialized maritime operations. The curriculum,
+                duration, tuition fee, and awarding authority are confirmed by our admissions team prior
+                to registration.
               </p>
             ) : (
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-base">
-                Ce cours est dispensé en stricte conformité avec les conventions internationales STCW et MLC 2006
-                de l'OMI (amendements de Manille 2010). Il combine enseignement théorique et exercices pratiques.
-                À l'issue de la formation, le stagiaire reçoit un certificat officiel enregistré dans notre base
-                de données et vérifiable en ligne.
+                This course is delivered in strict compliance with the international STCW Convention and IMO
+                MLC 2006 (2010 Manila Amendments). It combines thorough theoretical instruction with practical
+                drills. Upon completion, seafarers receive an official certificate recorded in our maritime
+                database and verifiable online.
               </p>
             )}
           </div>
@@ -146,16 +146,16 @@ export default function CourseDetailPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-10">
             {(course.framework === 'industry'
               ? [
-                  'Programme et tarif confirmés avant inscription',
-                  'Instructeurs professionnels seniors en activité',
-                  'Exercices pratiques en conditions réalistes',
-                  'Suivi administratif et vérification en ligne',
+                  'Curriculum and tuition confirmed prior to registration',
+                  'Active licensed senior maritime instructors',
+                  'Practical exercises under realistic conditions',
+                  'Administrative support and online credential verification',
                 ]
               : [
-                  'Certificat officiel reconnu et vérifiable en ligne',
-                  'Instructeurs certifiés capitaines et chefs mécaniciens',
-                  'Conforme aux normes STCW 2010 et conventions OMI',
-                  'Accès permanent aux modules e-learning',
+                  'Official accredited certificate verifiable online',
+                  'Instructors certified as Master Mariners and Chief Engineers',
+                  'Full compliance with STCW 2010 and IMO model standards',
+                  'Continuous access to e-learning revision modules',
                 ]
             ).map((item) => (
               <div key={item} className="flex items-start gap-3 bg-white dark:bg-[#112240] p-4 rounded-xl border border-sky-100 dark:border-sky-950 shadow-xs">
@@ -172,17 +172,17 @@ export default function CourseDetailPage() {
                 <GraduationCap className="w-7 h-7" />
               </div>
               <div>
-                <h3 className="font-bold text-xl text-slate-900 dark:text-white">Suivre cette formation</h3>
+                <h3 className="font-bold text-xl text-slate-900 dark:text-white">Enroll in this Course</h3>
                 <p className="text-slate-600 dark:text-slate-300 text-sm mt-1">
                   {course.price_usd != null ? (
                     <>
-                      Tarif officiel :{' '}
+                      Official tuition:{' '}
                       <strong className="text-[#1b64b8] dark:text-sky-300 font-bold">{formatUsd(course.price_usd)}</strong>.{' '}
                     </>
                   ) : (
-                    'Tarif confirmé par notre équipe. '
+                    'Tuition confirmed by our team. '
                   )}
-                  Acompte de {depositLabel} à la réservation, solde après formation.
+                  {depositLabel} deposit upon registration, balance payable after completion.
                 </p>
               </div>
             </div>
@@ -191,7 +191,7 @@ export default function CourseDetailPage() {
               className="btn-primary whitespace-nowrap shadow-md hover:shadow-lg"
             >
               <GraduationCap className="w-4 h-4" />
-              S'inscrire
+              Register Now
             </Link>
           </div>
 
@@ -202,9 +202,9 @@ export default function CourseDetailPage() {
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="font-bold text-lg text-slate-900 dark:text-white">Déjà certifié ?</h3>
+                <h3 className="font-bold text-lg text-slate-900 dark:text-white">Already Certified?</h3>
                 <p className="text-slate-600 dark:text-slate-300 text-sm mt-0.5">
-                  Consultez l'authenticité de vos certificats sur notre portail officiel de vérification.
+                  Verify the authenticity of your certificates on our official verification portal.
                 </p>
               </div>
             </div>
@@ -213,7 +213,7 @@ export default function CourseDetailPage() {
               className="btn-royal whitespace-nowrap"
             >
               <ShieldCheck className="w-4 h-4" />
-              Portail de vérification
+              Verification Portal
             </Link>
           </div>
         </div>

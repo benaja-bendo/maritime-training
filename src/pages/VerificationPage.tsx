@@ -28,32 +28,32 @@ const METHODS: {
 }[] = [
   {
     id: 'certificate_number',
-    label: 'Numéro de certificat',
-    field: 'Numéro de certificat',
-    placeholder: 'ex. PMTS-2026-11-43289',
+    label: 'Certificate Number',
+    field: 'Certificate Number',
+    placeholder: 'e.g. PMTS-2026-11-43289',
   },
   {
     id: 'national_id',
-    label: 'Pièce d’identité',
-    field: 'Numéro de carte d’identité',
-    placeholder: 'ex. 8-123-456',
+    label: 'National ID',
+    field: 'National ID Number',
+    placeholder: 'e.g. 8-123-456',
   },
   {
     id: 'passport',
-    label: 'Passeport',
-    field: 'Numéro de passeport',
-    placeholder: 'ex. PA1234567',
+    label: 'Passport',
+    field: 'Passport Number',
+    placeholder: 'e.g. PA1234567',
   },
 ];
 
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   if (!y || !m || !d) return iso;
-  const month = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('fr-FR', {
+  const month = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', {
     month: 'long',
     timeZone: 'UTC',
   });
-  return `${d} ${month} ${y}`;
+  return `${month} ${d}, ${y}`;
 }
 
 export default function VerificationPage() {
@@ -83,7 +83,7 @@ export default function VerificationPage() {
     e.preventDefault();
     clear();
     if (normalizeIdentifier(value).length < 4) {
-      setError('Veuillez saisir le numéro complet (4 caractères minimum).');
+      setError('Please enter the complete identifier (minimum 4 characters).');
       return;
     }
     setLoading(true);
@@ -95,7 +95,7 @@ export default function VerificationPage() {
       setError(
         err instanceof ServiceUnavailableError
           ? err.message
-          : 'Une erreur est survenue lors de la vérification. Vérifiez votre connexion et réessayez.',
+          : 'An error occurred during verification. Please check your connection and try again.',
       );
     }
     setLoading(false);
@@ -137,14 +137,14 @@ export default function VerificationPage() {
         <div className="container-app relative z-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-bold uppercase tracking-wider mb-4">
             <Anchor className="w-3.5 h-3.5 text-amber-300" />
-            Portail Officiel de Vérification des Certificats
+            Official Certificate Verification Portal
           </div>
           <h1 className="text-3xl sm:text-5xl font-bold text-white">
-            Vérification de Documents
+            Document Verification
           </h1>
           <p className="mt-4 text-sky-100 max-w-2xl text-lg font-normal">
-            Contrôlez l'authenticité d'un certificat officiel délivré par Panama Maritime Training Services
-            à l'aide du numéro de certificat, du numéro de pièce d'identité ou du passeport.
+            Verify the authenticity of official certificates issued by Panama Maritime Training Services
+            using the certificate number, national ID document number, or passport number.
           </p>
         </div>
       </section>
@@ -158,11 +158,11 @@ export default function VerificationPage() {
                 <Clock className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="font-bold text-slate-900 dark:text-white">Ouverture imminente</h2>
+                <h2 className="font-bold text-slate-900 dark:text-white">Service Temporarily Offline</h2>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Le service de vérification en ligne est en cours de synchronisation. En attendant, pour vérifier un document,{' '}
+                  The online verification system is currently synchronizing. In the meantime, to verify a document,{' '}
                   <Link to="/contact" className="text-[#1b64b8] font-bold hover:underline">
-                    contactez notre secrétariat
+                    contact our admissions office
                   </Link>
                   .
                 </p>
@@ -174,7 +174,7 @@ export default function VerificationPage() {
             <form onSubmit={handleSearch} className="card p-6 sm:p-8 bg-white dark:bg-[#112240] border border-sky-100 dark:border-sky-950 shadow-md rounded-2xl">
               <div
                 role="radiogroup"
-                aria-label="Méthode de vérification"
+                aria-label="Verification method"
                 className="grid grid-cols-3 gap-2 mb-6"
               >
                 {METHODS.map((m) => {
@@ -222,14 +222,14 @@ export default function VerificationPage() {
                 </div>
                 <button type="submit" disabled={loading} className="btn-royal sm:w-auto disabled:opacity-60 shadow-xs">
                   <ShieldCheck className="w-4 h-4" />
-                  {loading ? 'Vérification...' : 'Vérifier'}
+                  {loading ? 'Verifying...' : 'Verify'}
                 </button>
               </div>
 
               <p className="mt-4 flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-slate-400" />
-                Seuls le nom de l'étudiant, sa photo et la liste de ses certificats officiels sont affichés.
-                Le numéro saisi n'est pas stocké par ce site.
+                Only the student's name, photo, and list of official certificates are displayed.
+                The number entered is not stored by this website.
               </p>
             </form>
           )}
@@ -244,15 +244,15 @@ export default function VerificationPage() {
               </div>
               <div className="flex-1">
                 <h3 className="font-bold text-red-900 dark:text-red-200">
-                  {notFound ? 'Aucun certificat trouvé' : 'Échec de la vérification'}
+                  {notFound ? 'No Certificate Found' : 'Verification Failed'}
                 </h3>
                 <p className="mt-1 text-sm text-red-800 dark:text-red-300 leading-relaxed">
                   {notFound ? (
                     <>
-                      Aucun certificat officiel n'est associé à ce numéro. Vérifiez la saisie ou utilisez
-                      une autre méthode. En cas de doute,{' '}
+                      No official certificate is associated with this number. Please verify your entry or choose
+                      another verification method. If in doubt,{' '}
                       <Link to="/contact" className="underline font-bold hover:text-red-950 dark:hover:text-white">
-                        contactez notre secrétariat
+                        contact our admissions office
                       </Link>
                       .
                     </>
@@ -283,14 +283,14 @@ export default function VerificationPage() {
                   <div className="flex-1">
                     <div className="flex items-center gap-2 text-amber-300 text-sm font-bold">
                       <BadgeCheck className="w-4 h-4" />
-                      Étudiant identifié & enregistré
+                      Student Identified & Registered
                     </div>
                     <h2 className="mt-1 text-2xl font-bold text-white tracking-tight">
                       {result.student.full_name}
                     </h2>
                     <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-sky-100">
                       <span className="font-mono bg-white/10 px-2.5 py-1 rounded-md">
-                        ID Étudiant : {result.student.student_code}
+                        Student ID: {result.student.student_code}
                       </span>
                     </div>
                   </div>
@@ -302,15 +302,15 @@ export default function VerificationPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-sky-50 dark:border-slate-800">
                   <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2 text-lg">
                     <FileText className="w-5 h-5 text-[#1b64b8] dark:text-sky-400" />
-                    Formations & Certificats
+                    Courses & Certificates
                   </h3>
                   <div className="flex flex-wrap gap-2 text-sm font-bold">
                     <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                      {validCount} valide{validCount > 1 ? 's' : ''}
+                      {validCount} valid
                     </span>
                     {expiredCount > 0 && (
                       <span className="px-3 py-1 rounded-full bg-red-100 text-red-800 border border-red-200">
-                        {expiredCount} expiré{expiredCount > 1 ? 's' : ''}
+                        {expiredCount} expired
                       </span>
                     )}
                   </div>
@@ -318,7 +318,7 @@ export default function VerificationPage() {
 
                 {certificates.length === 0 ? (
                   <p className="text-slate-500 dark:text-slate-400 text-sm py-4">
-                    Aucune formation enregistrée pour cet étudiant.
+                    No course records found for this student.
                   </p>
                 ) : (
                   <div className="space-y-4">
@@ -349,7 +349,7 @@ export default function VerificationPage() {
                                   <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
                                     <span className="inline-flex items-center gap-1">
                                       <Calendar className="w-3.5 h-3.5 text-[#1b64b8] dark:text-sky-400" />
-                                      Délivré le {formatDate(c.completed_on)}
+                                      Issued on {formatDate(c.completed_on)}
                                     </span>
                                     {c.certificate_number && (
                                       <span className="inline-flex items-center gap-1 font-mono text-slate-700 dark:text-slate-300 font-bold">
@@ -361,9 +361,9 @@ export default function VerificationPage() {
                                   <p className={`mt-1.5 text-sm font-semibold ${expired ? 'text-red-700 dark:text-red-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
                                     {c.valid_until
                                       ? expired
-                                        ? `Expiré le ${formatDate(c.valid_until)}`
-                                        : `Valide jusqu'au ${formatDate(c.valid_until)}`
-                                      : 'Valide permanent, sans date d’expiration'}
+                                        ? `Expired on ${formatDate(c.valid_until)}`
+                                        : `Valid until ${formatDate(c.valid_until)}`
+                                      : 'Permanent validity, no expiration date'}
                                   </p>
                                 </div>
                                 <span
@@ -378,7 +378,7 @@ export default function VerificationPage() {
                                   ) : (
                                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                                   )}
-                                  {status === 'expired' ? 'Expiré' : 'Valide'}
+                                  {status === 'expired' ? 'Expired' : 'Valid'}
                                 </span>
                               </li>
                             );
@@ -389,7 +389,7 @@ export default function VerificationPage() {
                         <div key={`g-${gi}`} className="rounded-xl border border-sky-200 dark:border-sky-900 bg-sky-50/40 dark:bg-sky-950/20 p-4">
                           <p className="font-bold text-slate-900 dark:text-white">{g.title}</p>
                           <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">
-                            Certificat n° <span className="font-mono font-bold text-[#1b64b8] dark:text-sky-300">{g.number}</span> · {g.items.length} modules inclus
+                            Certificate No. <span className="font-mono font-bold text-[#1b64b8] dark:text-sky-300">{g.number}</span> · {g.items.length} modules included
                           </p>
                           {items}
                         </div>
@@ -402,11 +402,11 @@ export default function VerificationPage() {
               </div>
 
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Statut officiel à la date du {formatDate(result.checkedOn)}. Un certificat reste valide jusqu'à la fin de sa date d'expiration.
+                Official status as of {formatDate(result.checkedOn)}. A certificate remains valid through its expiration date.
               </p>
 
               <button onClick={reset} className="btn-secondary w-full sm:w-auto">
-                Effectuer une nouvelle vérification
+                Perform another verification
               </button>
             </div>
           )}

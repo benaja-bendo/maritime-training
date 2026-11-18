@@ -22,24 +22,24 @@ export default function HomePage() {
 
   const advantages = [
     {
-      title: 'Plusieurs lieux à travers le monde',
-      desc: 'Des sessions en présentiel à Panama City et un réseau de centres partenaires internationaux pour faciliter vos formations pratiques et vos certifications.',
+      title: 'Multiple locations worldwide',
+      desc: 'Classroom sessions in Panama City and an international network of partner maritime centers to facilitate your practical training and certifications.',
     },
     {
-      title: 'Entraînement personnel à votre convenance',
-      desc: 'Formations adaptées aux plannings d’embarquement et de relève des marins. Possibilité de suivre la théorie en ligne à votre propre rythme.',
+      title: 'Personalized training at your convenience',
+      desc: 'Training adapted to crew change and embarkation schedules. Option to complete theoretical modules online at your own pace.',
     },
     {
-      title: 'Disponibilité immédiate du cours',
-      desc: 'Inscriptions ouvertes en continu avec accès direct aux modules e-learning dès la validation de votre pré-inscription.',
+      title: 'Immediate course availability',
+      desc: 'Continuous registrations with instant access to e-learning modules upon pre-registration confirmation.',
     },
     {
-      title: 'Accès à vie au matériel en ligne',
-      desc: 'Tous nos diplômés conservent un accès permanent aux supports de cours mis à jour selon les dernières réglementations maritimes.',
+      title: 'Lifetime online access to materials',
+      desc: 'All graduates retain permanent access to updated course handbooks and materials aligned with the latest maritime regulations.',
     },
     {
-      title: 'Approuvé par l’Autorité maritime du Panama',
-      desc: 'Nos cours et certifications sont officiellement approuvés par la Dirección General de la Gente de Mar (AMP) et respectent scrupuleusement la convention STCW.',
+      title: 'Approved by the Panama Maritime Authority',
+      desc: 'Our courses and certifications are officially approved by the Directorate General of Seafarers (AMP) and strictly adhere to the STCW Convention.',
     },
   ];
 
@@ -69,9 +69,8 @@ export default function HomePage() {
                 <strong className="text-slate-900 dark:text-white block font-bold mb-1">
                   Panama Maritime Training
                 </strong>
-                offre tous les cours de STCW tels que modifiés par l'OMI à Manille, afin d'assurer
-                aux gens de mer les connaissances les plus récentes en matière de meilleures pratiques
-                et techniques maritimes.
+                offers all STCW courses as amended by the IMO in Manila, ensuring seafarers receive the
+                latest knowledge in maritime best practices, regulations, and operational techniques.
               </p>
             </div>
 
@@ -80,22 +79,22 @@ export default function HomePage() {
               <div className="relative h-56 rounded-lg overflow-hidden mb-6 bg-slate-900">
                 <img
                   src="https://images.pexels.com/photos/16420237/pexels-photo-16420237.jpeg?auto=compress&cs=tinysrgb&h=800&w=1200"
-                  alt="Plateforme maritime"
+                  alt="Maritime platform"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1b64b8]/80 via-transparent to-transparent flex items-end p-4">
                   <span className="px-3 py-1 rounded bg-[#1b64b8] text-white text-xs font-bold uppercase tracking-wider">
-                    Environnement mixte & e-learning
+                    Blended Learning & 24/7 E-Learning
                   </span>
                 </div>
               </div>
               <p className="text-slate-700 dark:text-slate-300 text-sm leading-relaxed flex-1">
                 <strong className="text-slate-900 dark:text-white block font-bold mb-1">
-                  Accès à vie au matériel
+                  Lifetime Access to Materials
                 </strong>
-                Panama Maritime Training offre tous les cours dans un environnement de classe moderne,
-                ainsi que l'accès à vie à la plate-forme de formation en ligne, afin que les gens de mer
-                puissent accéder à leurs cours n'importe où et à tout moment.
+                Panama Maritime Training provides all courses in a modern classroom setting, along with
+                lifetime access to the online learning platform so that seafarers can access training materials
+                anywhere and at any time.
               </p>
             </div>
 
@@ -109,16 +108,16 @@ export default function HomePage() {
                   ISO 9001:2015 · UKAS 5965
                 </div>
                 <div className="text-xs font-mono text-slate-500 mt-2 bg-white dark:bg-[#0a192f] px-2.5 py-1 rounded border border-sky-100 dark:border-sky-900">
-                  Certificat n° 82Q17841
+                  Certificate No. 82Q17841
                 </div>
               </div>
               <p className="text-slate-700 dark:text-slate-300 text-sm leading-relaxed flex-1">
                 <strong className="text-slate-900 dark:text-white block font-bold mb-1">
-                  Agrément officiel & Qualité garantie
+                  Official Accreditation & Guaranteed Quality
                 </strong>
-                La formation maritime de Panama est certifiée par Global Group selon la norme
-                ISO 9001-2015 et est soutenue par l'Autorité maritime du Panama (AMP) et d'autres
-                administrations pour la formation maritime.
+                Panama Maritime Training is certified by Global Group under the ISO 9001:2015 standard
+                and is authorized by the Panama Maritime Authority (AMP) and other maritime administrations for
+                maritime training.
               </p>
             </div>
           </div>
@@ -130,9 +129,9 @@ export default function HomePage() {
         <div className="container-app">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-8">
-              <span className="section-label">Pourquoi choisir PMTS</span>
+              <span className="section-label">Why Choose PMTS</span>
               <h2 className="text-3xl font-bold text-slate-900 dark:text-white mt-1 mb-8">
-                Des formations flexibles conçues pour les gens de mer
+                Flexible training designed for seafarers
               </h2>
 
               <div className="space-y-3">
@@ -181,7 +180,7 @@ export default function HomePage() {
                 Authorized Training Center
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-xs">
-                Centre de formation maritime officiel certifié STCW et approuvé pour la délivrance des certificats maritimes internationaux.
+                Official maritime training center certified under STCW and authorized for the issuance of international maritime certificates.
               </p>
             </div>
           </div>
@@ -192,12 +191,12 @@ export default function HomePage() {
       <section className="relative py-16 md:py-24 bg-white dark:bg-[#0a192f] transition-colors duration-200">
         <div className="container-app">
           <div className="text-center max-w-2xl mx-auto mb-14">
-            <span className="section-label">Nos modules</span>
+            <span className="section-label">Our Modules</span>
             <h2 className="mt-2 text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white">
-              Catalogue de cours & Inscriptions en ligne
+              Course Catalog & Online Registration
             </h2>
             <p className="mt-4 text-slate-600 dark:text-slate-300 text-lg">
-              Explorez plus de 50 formations conformes aux exigences OMI / STCW.
+              Explore more than 50 certified programmes compliant with IMO / STCW requirements.
             </p>
           </div>
 
@@ -206,30 +205,30 @@ export default function HomePage() {
               {
                 icon: BookOpen,
                 to: '/courses',
-                title: 'Catalogue des cours',
-                desc: 'Plus de 50 formations STCW et MLC, de la sécurité de base aux grades d’officiers.',
-                cta: 'Voir les cours',
+                title: 'Course Catalog',
+                desc: 'More than 50 STCW and MLC programmes, from Basic Safety to Senior Officer ranks.',
+                cta: 'View Courses',
               },
               {
                 icon: GraduationCap,
                 to: '/register',
-                title: 'Inscription en ligne',
-                desc: 'Choisissez vos modules, consultez les tarifs officiels et finalisez votre inscription.',
-                cta: 'S’inscrire',
+                title: 'Online Registration',
+                desc: 'Select your modules, review tuition fees, and complete your registration.',
+                cta: 'Register Now',
               },
               {
                 icon: ShieldCheck,
                 to: '/verification',
-                title: 'Vérification de documents',
-                desc: 'Vérifiez l’authenticité d’un certificat officiel par son numéro ou document d’identité.',
-                cta: 'Vérifier un certificat',
+                title: 'Document Verification',
+                desc: 'Verify the authenticity of official certificates using their number or ID document.',
+                cta: 'Verify Certificate',
               },
               {
                 icon: Globe2,
                 to: '/volunteers',
-                title: 'Devenir instructeur',
-                desc: 'Partagez votre expertise maritime en rejoignant notre équipe d’instructeurs qualifiés.',
-                cta: 'Postuler',
+                title: 'Become an Instructor',
+                desc: 'Share your maritime expertise by joining our qualified faculty of instructors.',
+                cta: 'Apply to Teach',
               },
             ].map((card) => (
               <Link
@@ -255,22 +254,22 @@ export default function HomePage() {
       {/* SECTION 4 : Portail de vérification officiel (CTA) */}
       <section className="relative py-16 md:py-24 bg-gradient-to-r from-sky-50 via-white to-sky-50 dark:from-[#0c1f38] dark:via-[#0a192f] dark:to-[#0c1f38] border-t border-sky-100 dark:border-sky-950 transition-colors duration-200">
         <div className="container-app text-center max-w-2xl mx-auto">
-          <span className="section-label">Portail Officiel</span>
+          <span className="section-label">Official Portal</span>
           <h2 className="mt-2 text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white">
-            Vérifiez l’authenticité d’un certificat en ligne
+            Verify Certificate Authenticity Online
           </h2>
           <p className="mt-4 text-slate-600 dark:text-slate-300 text-lg leading-relaxed">
-            Consultez instantanément les formations suivies par un étudiant et le statut de ses certificats
-            (valide ou expiré) grâce à son numéro de certificat, carte d’identité ou passeport.
+            Instantly check courses completed by a student and certificate validity status
+            (valid or expired) using their certificate number, national ID, or passport.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link to="/verification" className="btn-royal">
               <Search className="w-4 h-4" />
-              Accéder au portail de vérification
+              Access Verification Portal
             </Link>
             <Link to="/courses" className="btn-secondary">
               <BookOpen className="w-4 h-4" />
-              Consulter les cours
+              Browse Courses
             </Link>
           </div>
         </div>

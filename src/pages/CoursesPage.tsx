@@ -89,14 +89,14 @@ export default function CoursesPage() {
         <div className="container-app relative z-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-bold uppercase tracking-wider mb-4">
             <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
-            STCW Manila Amendments · Cours Certifiés OMI / AMP
+            STCW Manila Amendments · IMO / AMP Certified Programmes
           </div>
           <h1 className="text-3xl sm:text-5xl font-bold text-white">
-            Catalogue des Cours Maritimes
+            Maritime Course Catalog
           </h1>
           <p className="mt-4 text-sky-100 max-w-2xl text-lg font-normal">
-            Plus de 50 formations STCW et MLC : de la sécurité de base aux compétences d'officiers supérieurs,
-            disponibles en présentiel et sur notre plateforme e-learning 24/7.
+            Over 50 STCW and MLC training programmes: from Basic Safety to Senior Officer competencies,
+            available in classroom settings and on our 24/7 e-learning platform.
           </p>
         </div>
       </section>
@@ -110,7 +110,7 @@ export default function CoursesPage() {
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
               <input
                 type="text"
-                placeholder="Rechercher par intitulé ou numéro OMI..."
+                placeholder="Search by course title or IMO model number..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="input-field pl-11 shadow-xs"
@@ -125,7 +125,7 @@ export default function CoursesPage() {
               >
                 {categories.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat === 'All' ? 'Toutes les catégories' : cat}
+                    {cat === 'All' ? 'All Categories' : cat}
                   </option>
                 ))}
               </select>
@@ -133,7 +133,7 @@ export default function CoursesPage() {
           </div>
 
           <div className="mb-6 text-sm text-slate-600 dark:text-slate-300 font-semibold">
-            {loading ? 'Chargement...' : `${filtered.length} ${filtered.length === 1 ? 'formation trouvée' : 'formations trouvées'}`}
+            {loading ? 'Loading...' : `${filtered.length} ${filtered.length === 1 ? 'course found' : 'courses found'}`}
           </div>
 
           {loading ? (
@@ -194,7 +194,7 @@ export default function CoursesPage() {
                     </div>
 
                     <span className="mt-4 inline-flex items-center gap-1.5 text-[#1b64b8] dark:text-sky-400 font-bold text-sm group-hover:gap-2.5 transition-all">
-                      Détails de la formation
+                      Course details
                       <ArrowRight className="w-4 h-4" />
                     </span>
                   </div>
@@ -206,7 +206,7 @@ export default function CoursesPage() {
           {!loading && filtered.length === 0 && (
             <div className="text-center py-16 text-slate-500 dark:text-slate-400 bg-white dark:bg-[#112240] rounded-xl border border-sky-200 dark:border-sky-900">
               <BookOpen className="w-10 h-10 mx-auto mb-3 opacity-40 text-slate-400" />
-              <p className="text-base font-medium">Aucun cours ne correspond à votre recherche.</p>
+              <p className="text-base font-medium">No courses match your search criteria.</p>
             </div>
           )}
         </div>
