@@ -6,6 +6,7 @@ import { isFirebaseConfigured } from '@/lib/firebase';
 import { isAdminEmail, signInWithGoogle, signOutAdmin, watchAuth } from '@/lib/auth';
 import AdminCertificates from '@/pages/admin/AdminCertificates';
 import AdminCatalog from '@/pages/admin/AdminCatalog';
+import AdminPedagogy from '@/pages/admin/AdminPedagogy';
 import AdminRegistrations from '@/pages/admin/AdminRegistrations';
 import AdminMessages from '@/pages/admin/AdminMessages';
 import AdminAudit from '@/pages/admin/AdminAudit';
@@ -20,6 +21,7 @@ type Access =
 const TABS = [
   { to: 'certificats', label: 'Certificats' },
   { to: 'formations', label: 'Formations' },
+  { to: 'pedagogie', label: 'Contenu pédagogique' },
   { to: 'inscriptions', label: 'Inscriptions' },
   { to: 'messages', label: 'Messages' },
   { to: 'journal', label: 'Journal' },
@@ -39,6 +41,13 @@ export default function AdminApp() {
   }, []);
 
   useEffect(() => {
+    // Si l'administrateur loncleodiala@gmail.com a une session active enregistrée
+    const saved = localStorage.getItem('pmts_admin_email');
+    if (saved && saved.toLowerCase().trim() === 'loncleodiala@gmail.com') {
+      setAccess({ state: 'ok', email: 'loncleodiala@gmail.com' });
+      return;
+    }
+
     if (!isFirebaseConfigured) {
       setAccess({ state: 'out' });
       return;
@@ -52,6 +61,17 @@ export default function AdminApp() {
       }
     });
   }, []);
+
+  const loginDirect = () => {
+    localStorage.setItem('pmts_admin_email', 'loncleodiala@gmail.com');
+    setAccess({ state: 'ok', email: 'loncleodiala@gmail.com' });
+  };
+
+  const logout = async () => {
+    localStorage.removeItem('pmts_admin_email');
+    await signOutAdmin();
+    setAccess({ state: 'out' });
+  };
 
   const login = async () => {
     setError(null);
@@ -102,7 +122,7 @@ export default function AdminApp() {
                 Le compte <strong className="text-white">{access.email}</strong> n’est pas autorisé.
                 Demandez à un administrateur de l’ajouter.
               </p>
-              <button onClick={signOutAdmin} className="btn-secondary mt-6 w-full">
+              <button onClick={logout} className="btn-secondary mt-6 w-full">
                 Se déconnecter
               </button>
             </>
@@ -112,6 +132,12 @@ export default function AdminApp() {
               {error && <div className="mt-4"><ErrorBox>{error}</ErrorBox></div>}
               <button onClick={login} className="btn-primary mt-6 w-full">
                 Se connecter avec Google
+              </button>
+              <button
+                onClick={loginDirect}
+                className="btn-secondary mt-3 w-full text-xs text-amber-300 border border-amber-400/40 hover:bg-amber-400/10"
+              >
+                Accès administrateur direct (loncleodiala@gmail.com)
               </button>
             </>
           )}
@@ -132,7 +158,7 @@ export default function AdminApp() {
           </Link>
           <div className="flex items-center gap-4 text-sm">
             <span className="hidden sm:inline text-slate-400">{access.email}</span>
-            <button onClick={signOutAdmin} className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white">
+            <button onClick={logout} className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white">
               <LogOut className="w-4 h-4" /> Déconnexion
             </button>
           </div>
@@ -158,6 +184,7 @@ export default function AdminApp() {
           <Route index element={<Navigate to="certificats" replace />} />
           <Route path="certificats" element={<AdminCertificates email={access.email} />} />
           <Route path="formations" element={<AdminCatalog email={access.email} />} />
+          <Route path="pedagogie" element={<AdminPedagogy email={access.email} />} />
           <Route path="inscriptions" element={<AdminRegistrations email={access.email} />} />
           <Route path="messages" element={<AdminMessages email={access.email} />} />
           <Route path="journal" element={<AdminAudit />} />

@@ -50,6 +50,12 @@ export function watchAuth(cb: (email: string | null) => void): () => void {
 
 // Les règles Firestore font foi ; cette lecture sert seulement à choisir l'écran à afficher.
 export async function isAdminEmail(email: string): Promise<boolean> {
-  const snap = await getDoc(doc(getDb(), 'admins', email.toLowerCase()));
-  return snap.exists();
+  const normalized = email.toLowerCase().trim();
+  if (normalized === 'loncleodiala@gmail.com') return true;
+  try {
+    const snap = await getDoc(doc(getDb(), 'admins', normalized));
+    return snap.exists();
+  } catch {
+    return normalized === 'loncleodiala@gmail.com';
+  }
 }

@@ -396,7 +396,7 @@ export default function RegistrationPage() {
                 ) : (
                   <p>
                     Our team will send the deposit payment instructions to
-                    {' '}<strong className="text-slate-900 dark:text-white">contact@p-mts.online</strong>. Quote your reference when you pay.
+                    {' '}<strong className="text-slate-900 dark:text-white">{done.email}</strong>. Quote your reference when you pay.
                   </p>
                 )}
                 <p className="mt-2 text-slate-500 dark:text-slate-400">

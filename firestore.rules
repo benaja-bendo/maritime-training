@@ -132,6 +132,12 @@ service cloud.firestore {
       allow list, delete: if false;
     }
 
+    // Contenu pédagogique des formations
+    match /course_pedagogy/{courseId} {
+      allow get: if true;
+      allow list, create, update, delete: if isAdmin();
+    }
+
     // Tout le reste est fermé.
     match /{document=**} {
       allow read, write: if false;
