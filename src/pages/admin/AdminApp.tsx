@@ -7,6 +7,7 @@ import { isAdminEmail, signInWithGoogle, signOutAdmin, watchAuth } from '@/lib/a
 import AdminCertificates from '@/pages/admin/AdminCertificates';
 import AdminCatalog from '@/pages/admin/AdminCatalog';
 import AdminPedagogy from '@/pages/admin/AdminPedagogy';
+import AdminStudentAccess from '@/pages/admin/AdminStudentAccess';
 import AdminRegistrations from '@/pages/admin/AdminRegistrations';
 import AdminMessages from '@/pages/admin/AdminMessages';
 import AdminAudit from '@/pages/admin/AdminAudit';
@@ -22,6 +23,7 @@ const TABS = [
   { to: 'certificats', label: 'Certificats' },
   { to: 'formations', label: 'Formations' },
   { to: 'pedagogie', label: 'Contenu pédagogique' },
+  { to: 'acces-etudiants', label: 'Accès étudiants' },
   { to: 'inscriptions', label: 'Inscriptions' },
   { to: 'messages', label: 'Messages' },
   { to: 'journal', label: 'Journal' },
@@ -185,6 +187,7 @@ export default function AdminApp() {
           <Route path="certificats" element={<AdminCertificates email={access.email} />} />
           <Route path="formations" element={<AdminCatalog email={access.email} />} />
           <Route path="pedagogie" element={<AdminPedagogy email={access.email} />} />
+          <Route path="acces-etudiants" element={<AdminStudentAccess email={access.email} />} />
           <Route path="inscriptions" element={<AdminRegistrations email={access.email} />} />
           <Route path="messages" element={<AdminMessages email={access.email} />} />
           <Route path="journal" element={<AdminAudit />} />

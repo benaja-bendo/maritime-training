@@ -10,6 +10,7 @@ import VolunteersPage from '@/pages/VolunteersPage';
 import RegistrationPage from '@/pages/RegistrationPage';
 import AboutPage from '@/pages/AboutPage';
 import ContactPage from '@/pages/ContactPage';
+import StudentPortalPage from '@/pages/StudentPortalPage';
 
 // Espace d'administration : chargé à part, le site public n'en paie pas le poids.
 const AdminApp = lazy(() => import('@/pages/admin/AdminApp'));
@@ -47,6 +48,8 @@ function App() {
             <Route path="/register" element={<RegistrationPage />} />
             <Route path="/verification" element={<VerificationPage />} />
             <Route path="/volunteers" element={<VolunteersPage />} />
+            <Route path="/learn/:token" element={<StudentPortalPage />} />
+            <Route path="/etudiant/:token" element={<StudentPortalPage />} />
             <Route path="/a-propos" element={<RedirectTo to="/about" />} />
             <Route path="/formations" element={<RedirectTo to="/courses" />} />
             <Route path="/formations/:id" element={<RedirectToCourse />} />
