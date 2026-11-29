@@ -75,16 +75,21 @@ export default function CoursesPage() {
 
   return (
     <div className="pt-16 md:pt-20">
-      {/* Header Banner Bleu Royal */}
-      <section className="relative py-16 md:py-24 overflow-hidden bg-[#1b64b8] text-white">
+      {/* Header Banner */}
+      <section className="relative py-16 md:py-24 overflow-hidden bg-[#0a192f] text-white">
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-15 pointer-events-none"
+          className="absolute inset-0 bg-cover bg-center pointer-events-none"
           style={{
             backgroundImage:
               "url('https://images.pexels.com/photos/14367433/pexels-photo-14367433.jpeg?auto=compress&cs=tinysrgb&h=800&w=1600')",
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#124b8f] via-[#1b64b8] to-[#206fcc] pointer-events-none" />
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: 'linear-gradient(rgba(10, 25, 47, 0.78), rgba(10, 25, 47, 0.85))',
+          }}
+        />
 
         <div className="container-app relative z-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-bold uppercase tracking-wider mb-4">

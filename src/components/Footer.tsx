@@ -17,16 +17,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative bg-[#1b64b8] text-white border-t border-sky-400/30 overflow-hidden">
-      {/* Background subtle texture */}
-      <div
-        className="absolute inset-0 bg-cover bg-center opacity-10 pointer-events-none"
-        style={{
-          backgroundImage:
-            "url('https://images.pexels.com/photos/209717/pexels-photo-209717.jpeg?auto=compress&cs=tinysrgb&h=800&w=1600')",
-        }}
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#1656a2] via-[#1b64b8] to-[#124b8f] pointer-events-none" />
+    <footer className="relative bg-slate-950 text-slate-100 border-t border-slate-800 overflow-hidden">
 
       <div className="container-app relative z-10 py-16 grid grid-cols-1 md:grid-cols-12 gap-10">
         {/* Colonne 1 : Présentation officielle (comme dans l'image 3) */}
@@ -35,15 +26,15 @@ export default function Footer() {
             <LogoMark className="h-14 brightness-0 invert" />
             <div>
               <span className="font-bold text-lg text-white leading-tight block">
-                Panama Maritime
+                PANAMA MARITIME
               </span>
               <span className="text-xs uppercase tracking-widest text-sky-200 block font-semibold">
-                Training Services, Inc.
+                TECHNICAL SYSTEM
               </span>
             </div>
           </div>
           <p className="text-sm text-sky-100 leading-relaxed max-w-md">
-            Panama Maritime Training Services, Inc. is a maritime training company established in 1998,
+            {SITE.name} is a maritime training company established in 1998,
             authorized by the Panama Maritime Authority (AMP) and other international maritime administrations
             to conduct STCW-compliant training, including the 2010 Manila Amendments.
           </p>
@@ -154,7 +145,7 @@ export default function Footer() {
               />
               <button
                 type="submit"
-                className="w-full py-2.5 px-4 rounded-lg bg-[#0e3b6e] text-white font-bold text-sm border border-white/30 hover:bg-[#134988] transition-colors"
+                className="w-full py-2.5 px-4 rounded-lg bg-[#1b64b8] text-white font-bold text-sm border border-sky-400/30 hover:bg-[#155198] transition-colors"
               >
                 Subscribe
               </button>
@@ -163,10 +154,10 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="relative z-10 border-t border-white/15 bg-[#144f94]/60">
-        <div className="container-app py-5 flex flex-col sm:flex-row items-center justify-between text-xs text-sky-200 gap-3">
+      <div className="relative z-10 border-t border-slate-800 bg-slate-900/70">
+        <div className="container-app py-5 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-300 gap-3">
           <p>
-            © Panama Maritime Training Services, Inc. 1998 - {new Date().getFullYear()}. All rights reserved.
+            © {SITE.name} 1998 - {new Date().getFullYear()}. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
             <span>AMP · IMO · STCW · ISO 9001:2015</span>

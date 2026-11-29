@@ -1,22 +1,22 @@
-import { MessageCircle } from 'lucide-react';
+/* eslint-disable no-irregular-whitespace */
+import { Phone } from 'lucide-react';
 import { SITE } from '@/config/site';
 
 export default function FloatingWhatsApp() {
-  const number = (SITE.whatsapp ?? '+50760000000').replace(/\D/g, '');
-  const url = `https://wa.me/${number}?text=Hello%2C%20I%20would%20like%20information%20about%20PMTS%20courses`;
+  // Use the site's phone number for a direct call link
+  const phone = SITE.phone?.replace(/\s/g, '');
+  const telLink = phone ? `tel:${phone}` : '#';
 
   return (
     <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="fixed bottom-6 right-6 z-40 flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] text-white shadow-xl hover:bg-[#20ba5a] hover:scale-105 active:scale-95 transition-all group"
-      aria-label="Contact us on WhatsApp"
-      title="Contact us on WhatsApp"
+      href={telLink}
+      className="fixed bottom-6 right-6 z-40 flex items-center justify-center w-14 h-14 rounded-full bg-primary text-white shadow-xl hover:bg-primary hover:scale-105 active:scale-95 transition-all group"
+      aria-label="Contact us by phone"
+      title="Contact us by phone"
     >
-      <MessageCircle className="w-8 h-8 fill-current" />
+      <Phone className="w-8 h-8 fill-current" />
       <span className="absolute right-16 bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap shadow-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none hidden sm:block">
-        WhatsApp PMTS
+        +507 833‑6462
       </span>
     </a>
   );

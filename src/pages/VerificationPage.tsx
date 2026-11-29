@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { SITE } from '@/config/site';
 import { findStudent, isVerificationOpen, ServiceUnavailableError } from '@/lib/data';
 import { certificateStatus, normalizeIdentifier, todayInPanama } from '@/lib/verification';
 import type { VerificationMethod } from '@/lib/verification';
@@ -143,7 +144,7 @@ export default function VerificationPage() {
             Document Verification
           </h1>
           <p className="mt-4 text-sky-100 max-w-2xl text-lg font-normal">
-            Verify the authenticity of official certificates issued by Panama Maritime Training Services
+            Verify the authenticity of official certificates issued by {SITE.name}
             using the certificate number, national ID document number, or passport number.
           </p>
         </div>

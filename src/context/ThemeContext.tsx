@@ -13,10 +13,11 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window === 'undefined') return 'light';
+    // Force dark mode by default
+    if (typeof window === 'undefined') return 'dark';
     const saved = localStorage.getItem('pmts_theme');
     if (saved === 'dark' || saved === 'light') return saved;
-    return 'light'; // Default to light theme as requested
+    return 'dark'; // Default to dark theme as requested
   });
 
   useEffect(() => {

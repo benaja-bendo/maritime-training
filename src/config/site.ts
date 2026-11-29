@@ -17,7 +17,7 @@ interface SiteInfo {
 }
 
 export const SITE: SiteInfo = {
-  name: 'Panama Maritime Training Services',
+  name: 'PANAMA MARITIME TECHNICAL SYSTEM',
   shortName: 'PMTS',
   country: 'Republic of Panama',
   tagline:
@@ -26,7 +26,7 @@ export const SITE: SiteInfo = {
   address: 'Panama City',
   emails: ['contact.admin@p-mts.online', 'contact@p-mts.online'],
   // En attente. Numéros fournis : +507 000 000 (invalide) et +507 6000 0000 (semble factice).
-  phone: null,
+  phone: '+507 833-6462',
   whatsapp: null,
   paymentInstructions: null,
 };

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, GraduationCap, Sun, Moon, Globe } from 'lucide-react';
 import LogoMark from '@/components/LogoMark';
+import { SITE } from '@/config/site';
 import { useTheme } from '@/context/ThemeContext';
 
 const links = [
@@ -48,12 +49,12 @@ export default function Header() {
       </div>
 
       <div className="container-app flex items-center justify-between h-16 md:h-18">
-        <Link to="/" className="flex items-center gap-3 group" aria-label="Panama Maritime Training Services, home">
+        <Link to="/" className="flex items-center gap-3 group" aria-label={`${SITE.name}, home`}>
           <LogoMark className="h-11 md:h-13 transition-transform group-hover:scale-105" />
           <span className="font-bold text-sm md:text-[15px] leading-tight text-[#1b64b8] dark:text-white">
-            Panama Maritime<br />
+            PANAMA MARITIME<br />
             <span className="text-slate-800 dark:text-sky-300 font-semibold text-xs tracking-wider uppercase">
-              Training Services
+              TECHNICAL SYSTEM
             </span>
           </span>
         </Link>

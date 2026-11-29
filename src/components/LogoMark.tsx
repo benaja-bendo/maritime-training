@@ -2,7 +2,7 @@
 export default function LogoMark({ className = '' }: { className?: string }) {
   return (
     <img
-      src="/logo-mark-sm.webp"
+      src="/logo-mark-sm.jpg"
       alt=""
       width={165}
       height={192}
