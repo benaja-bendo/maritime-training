@@ -48,12 +48,31 @@ const MONTHS = [
   { value: '12', label: '12 - Décembre' },
 ] as const;
 
+// Sigle d'une formation pour le numéro de certificat : le sigle entre parenthèses s'il existe
+// (« Basic Safety Training (BST) » -> BST), sinon les initiales des mots significatifs.
+const SIGLE_SKIP = new Set(['AND', 'OF', 'THE', 'FOR', 'IN', 'TO', 'WITH', 'ON', 'A', 'AN', 'ONLINE', 'PERSON', 'LEVEL']);
+function courseSigle(name: string): string {
+  const paren = [...name.matchAll(/\(([A-Z0-9][A-Z0-9-]{1,9})\)/g)].map((m) => m[1].replace(/-/g, ''));
+  if (paren.length) return paren[paren.length - 1];
+  const words = name
+    .split(/\s+[–-]\s+/)[0] // sans « – Online » / « – In person »
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .split(/[^A-Za-z0-9]+/)
+    .filter((w) => w && !SIGLE_SKIP.has(w.toUpperCase()));
+  // Un sigle déjà écrit en capitales (ISM, H2S, NEBOSH) est gardé entier, sinon l'initiale.
+  const sigle = words.map((w) => (w.length > 1 && w === w.toUpperCase() ? w : w[0].toUpperCase())).join('');
+  return (sigle || 'CRS').slice(0, 8);
+}
+
+// Format : PMTS/<sigle de la formation>/<année>-<mois>-<numéro> (numéro unique, croissant).
 function getNextCertificateNumber(
   year: number | string,
   month: number | string,
   existingStudents: AdminStudent[],
   currentCertificates: AdminCertificate[] = [],
   excludeCertId?: string,
+  courseName = '',
 ): string {
   const y = String(year).trim() || String(new Date().getFullYear());
   const m = String(month).trim().padStart(2, '0') || String(new Date().getMonth() + 1).padStart(2, '0');
@@ -74,7 +93,7 @@ function getNextCertificateNumber(
   }
 
   let maxSeq = START_CERT_NUMBER - 1;
-  const prefixRegex = new RegExp(`^(?:PMTS-)?${y}-?${m}-(\\d+)$`, 'i');
+  const prefixRegex = new RegExp(`^(?:PMTS[-/](?:[A-Z0-9]+/)?)?${y}-?${m}-(\\d+)$`, 'i');
   const generalRegex = /(\d{5,})$/;
 
   for (const num of used) {
@@ -93,11 +112,12 @@ function getNextCertificateNumber(
     }
   }
 
+  const sigle = courseSigle(courseName);
   let nextSeq = maxSeq + 1;
-  let candidate = `PMTS-${y}-${m}-${nextSeq}`;
+  let candidate = `PMTS/${sigle}/${y}-${m}-${nextSeq}`;
   while (used.has(candidate.toUpperCase())) {
     nextSeq++;
-    candidate = `PMTS-${y}-${m}-${nextSeq}`;
+    candidate = `PMTS/${sigle}/${y}-${m}-${nextSeq}`;
   }
 
   return candidate;
@@ -311,12 +331,12 @@ export default function AdminCertificates({ email }: { email: string }) {
 
     // BST : un seul numéro pour les 4 modules, qui le partagent (le portail les affiche ensemble).
     const isBundle = coursesToAdd.length > 1;
-    const sharedNumber = getNextCertificateNumber(defaultYear, defaultMonth, students, newCerts);
+    const sharedNumber = getNextCertificateNumber(defaultYear, defaultMonth, students, newCerts, undefined, course.name);
     for (const c of coursesToAdd) {
       const cert = newCertificate(c);
       cert.certificate_number = isBundle
         ? sharedNumber
-        : getNextCertificateNumber(defaultYear, defaultMonth, students, newCerts);
+        : getNextCertificateNumber(defaultYear, defaultMonth, students, newCerts, undefined, c.name);
       if (isBundle) cert.bundle = course.name;
       cert.completed_on = completedOn;
       newCerts.push(cert);
@@ -751,7 +771,7 @@ export default function AdminCertificates({ email }: { email: string }) {
                             disabled={locked}
                             value={c.certificate_number}
                             onChange={(e) => setNumber(c, e.target.value)}
-                            placeholder="ex: PMTS-2026-11-43289"
+                            placeholder="ex: PMTS/BST/2026-11-43289"
                           />
                           {!locked && (
                             <button
@@ -763,6 +783,7 @@ export default function AdminCertificates({ email }: { email: string }) {
                                   students,
                                   form.certificates,
                                   c.id,
+                                  c.bundle || c.course_name,
                                 );
                                 setNumber(c, nextNum);
                               }}
