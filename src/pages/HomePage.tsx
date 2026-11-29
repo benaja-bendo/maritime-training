@@ -30,7 +30,7 @@ const HIGHLIGHTS = [
   },
   {
     title: 'AMP & ISO 9001:2015',
-    desc: 'Authorized by the Panama Maritime Authority and certified under GCL International.',
+    desc: 'Authorized by the Panama Maritime Authority.',
   },
   {
     title: 'Immediate Enrollment',
@@ -60,7 +60,7 @@ const INTRO_COLUMNS = [
     img: vesselRadarImg,
     alt: 'Maritime vessel radar mast',
     title: 'Official Quality & Accreditation',
-    text: 'Certified by GCL International (UKAS 5965 · Cert. No. 82Q17841) and authorized by the Panama Maritime Authority (AMP).',
+    text: 'Authorized by the Panama Maritime Authority (AMP).',
   },
 ];
 
