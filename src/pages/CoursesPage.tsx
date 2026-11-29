@@ -76,7 +76,7 @@ export default function CoursesPage() {
   return (
     <div className="pt-16 md:pt-20">
       {/* Header Banner */}
-      <section className="relative py-16 md:py-24 overflow-hidden bg-[#0a192f] text-white">
+      <section className="relative py-16 md:py-24 overflow-hidden bg-[#1a5aa6] text-white">
         <div
           className="absolute inset-0 bg-cover bg-center pointer-events-none"
           style={{
@@ -87,7 +87,7 @@ export default function CoursesPage() {
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
-            background: 'linear-gradient(rgba(10, 25, 47, 0.78), rgba(10, 25, 47, 0.85))',
+            background: 'linear-gradient(rgba(26, 90, 166, 0.82), rgba(18, 63, 120, 0.88))',
           }}
         />
 

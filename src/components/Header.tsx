@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, GraduationCap, Sun, Moon, Globe } from 'lucide-react';
+import { Menu, X, Sun, Moon, Globe } from 'lucide-react';
 import LogoMark from '@/components/LogoMark';
 import { SITE } from '@/config/site';
 import { useTheme } from '@/context/ThemeContext';
@@ -9,152 +9,111 @@ const links = [
   { to: '/', label: 'Home' },
   { to: '/about', label: 'About' },
   { to: '/courses', label: 'Courses' },
+  { to: '/register', label: 'Apply Here' },
   { to: '/verification', label: 'Verification' },
   { to: '/volunteers', label: 'Volunteers' },
-  { to: '/contact', label: 'Contact' },
+  { to: '/contact', label: 'Contact Us' },
 ];
 
+// En-tête en deux bandes (88 px au total) : une barre blanche fine (liens secondaires)
+// puis la barre de navigation bleue pleine largeur, l'écusson débordant à gauche.
 export default function Header() {
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const { isDark, toggleTheme } = useTheme();
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', onScroll);
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
 
   return (
-    <header className={`fixed top-0 inset-x-0 z-50 bg-white/95 dark:bg-[#07172b]/95 backdrop-blur-md border-b border-sky-100 dark:border-sky-950 transition-all duration-300 ${scrolled ? 'shadow-md' : 'shadow-sm'}`}>
-      {/* Top micro-bar inspired by panamamaritimetraining.com */}
-      <div className="bg-[#1b64b8] text-white text-xs py-1.5 px-4 hidden sm:block">
-        <div className="container-app flex justify-between items-center">
-          <span className="font-medium tracking-wide">
-            STCW Manila Amendments · Authorized Maritime Training Center · AMP & IMO Compliant
-          </span>
-          <div className="flex items-center gap-4">
-            <Link to="/courses" className="hover:underline flex items-center gap-1 font-semibold">
-              <Globe className="w-3.5 h-3.5" />
+    <header className="fixed top-0 inset-x-0 z-50 shadow-sm">
+      {/* Barre blanche */}
+      <div className="bg-white dark:bg-[#07172b] border-b border-slate-200 dark:border-sky-950">
+        <div className="container-app flex items-center justify-between h-10">
+          <Link
+            to="/"
+            className="pl-24 lg:pl-36 font-bold text-[11px] sm:text-sm text-[#1a5aa6] dark:text-white tracking-wide truncate"
+          >
+            {SITE.name}
+            <span className="hidden xl:inline font-normal text-xs text-slate-500 dark:text-slate-400">
+              {' '}· STCW Manila Amendments · Authorized Maritime Training Center · AMP &amp; IMO Compliant
+            </span>
+          </Link>
+          <div className="flex items-center gap-4 shrink-0">
+            <Link
+              to="/courses"
+              className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-[#4a8fd6] hover:text-[#1a5aa6] dark:text-sky-300"
+            >
               Cursos Para Marinos
+              <Globe className="w-4 h-4" />
             </Link>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-1.5 rounded text-slate-500 hover:text-[#1a5aa6] dark:text-slate-300"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+            </button>
           </div>
         </div>
       </div>
 
-      <div className="container-app flex items-center justify-between h-16 md:h-18">
-        <Link to="/" className="flex items-center gap-3 group" aria-label={`${SITE.name}, home`}>
-          <LogoMark className="h-11 md:h-13 transition-transform group-hover:scale-105" />
-          <span className="font-bold text-sm md:text-[15px] leading-tight text-[#1b64b8] dark:text-white">
-            PANAMA MARITIME<br />
-            <span className="text-slate-800 dark:text-sky-300 font-semibold text-xs tracking-wider uppercase">
-              TECHNICAL SYSTEM
-            </span>
-          </span>
-        </Link>
-
-        <nav className="hidden lg:flex items-center gap-1">
-          {links.map((l) => {
-            const active = location.pathname === l.to;
-            return (
-              <Link
-                key={l.to}
-                to={l.to}
-                className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-all ${
-                  active
-                    ? 'text-[#1b64b8] bg-sky-50 border border-sky-200 dark:bg-sky-950/80 dark:text-sky-300 dark:border-sky-800 shadow-xs'
-                    : 'text-slate-700 hover:text-[#1b64b8] hover:bg-sky-50/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800/60'
-                }`}
-              >
-                {l.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="hidden lg:flex items-center gap-3">
-          {/* Theme toggle switch */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="p-2 rounded-lg border border-sky-200 bg-sky-50/50 text-slate-700 hover:text-[#1b64b8] hover:border-[#1b64b8] dark:border-sky-900 dark:bg-[#112240] dark:text-slate-200 dark:hover:text-sky-300 transition-all"
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {isDark ? (
-              <Sun className="w-4 h-4 text-amber-400" />
-            ) : (
-              <Moon className="w-4 h-4 text-[#1b64b8]" />
-            )}
-          </button>
-
+      {/* Barre de navigation bleue */}
+      <div className="bg-[#1a5aa6] dark:bg-[#0f3a6e]">
+        <div className="container-app relative flex items-center justify-end lg:justify-start h-12 lg:pl-36">
           <Link
-            to="/register"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#dfa716] text-slate-950 text-sm font-bold shadow-sm hover:bg-[#ebd06c] hover:shadow transition-all"
+            to="/"
+            className="absolute left-5 sm:left-8 lg:left-10 -top-9 w-[4.75rem] h-[4.75rem] lg:w-28 lg:h-28 rounded-full bg-white shadow-lg ring-4 ring-[#e0b21b] flex items-center justify-center overflow-hidden z-10"
+            aria-label={`${SITE.name}, home`}
           >
-            <GraduationCap className="w-4 h-4" />
-            Register Now
+            <LogoMark className="h-[78%]" />
           </Link>
-        </div>
 
-        <div className="flex items-center gap-2 lg:hidden">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="p-2 rounded-lg border border-sky-200 bg-sky-50 text-slate-700 dark:border-sky-900 dark:bg-[#112240] dark:text-slate-200"
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {isDark ? (
-              <Sun className="w-4 h-4 text-amber-400" />
-            ) : (
-              <Moon className="w-4 h-4 text-[#1b64b8]" />
-            )}
-          </button>
-
-          <button
-            className="p-2 rounded-lg text-slate-800 dark:text-slate-100 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors"
-            onClick={() => setOpen(!open)}
-            aria-label="Menu"
-          >
-            {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6 text-[#1b64b8]" />}
-          </button>
-        </div>
-      </div>
-
-      {open && (
-        <div className="lg:hidden border-t border-sky-100 bg-white dark:bg-[#07172b] dark:border-sky-950 shadow-xl">
-          <nav className="container-app py-4 flex flex-col gap-1">
+          <nav className="hidden lg:flex items-stretch h-full">
             {links.map((l) => {
               const active = location.pathname === l.to;
               return (
                 <Link
                   key={l.to}
                   to={l.to}
-                  onClick={() => setOpen(false)}
-                  className={`px-4 py-3 rounded-lg font-semibold transition-colors ${
-                    active
-                      ? 'bg-sky-50 text-[#1b64b8] border border-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800'
-                      : 'text-slate-700 hover:bg-sky-50 dark:text-slate-300 dark:hover:bg-slate-800'
+                  className={`flex items-center px-4 xl:px-5 text-[14px] text-white border-r border-white/15 first:border-l transition-colors ${
+                    active ? 'bg-[#123f78]' : 'hover:bg-[#123f78]/70'
                   }`}
                 >
                   {l.label}
                 </Link>
               );
             })}
-            <Link
-              to="/register"
-              onClick={() => setOpen(false)}
-              className="btn-primary mt-2 text-center"
-            >
-              <GraduationCap className="w-4 h-4 inline mr-1" />
-              Register Today
-            </Link>
+          </nav>
+
+          <button
+            className="lg:hidden p-2 text-white"
+            onClick={() => setOpen(!open)}
+            aria-label="Menu"
+          >
+            {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <div className="lg:hidden bg-[#123f78] shadow-xl">
+          <nav className="container-app py-3 flex flex-col">
+            {links.map((l) => {
+              const active = location.pathname === l.to;
+              return (
+                <Link
+                  key={l.to}
+                  to={l.to}
+                  className={`px-4 py-3 text-white border-b border-white/10 ${active ? 'bg-[#1a5aa6]' : ''}`}
+                >
+                  {l.label}
+                </Link>
+              );
+            })}
           </nav>
         </div>
       )}

@@ -13,11 +13,11 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
-    // Force dark mode by default
-    if (typeof window === 'undefined') return 'dark';
-    const saved = localStorage.getItem('pmts_theme');
+    // Thème clair par défaut (fond blanc, bandes bleues) ; le visiteur peut passer en sombre.
+    if (typeof window === 'undefined') return 'light';
+    const saved = localStorage.getItem('pmts_theme_v2');
     if (saved === 'dark' || saved === 'light') return saved;
-    return 'dark'; // Default to dark theme as requested
+    return 'light';
   });
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem('pmts_theme', theme);
+    localStorage.setItem('pmts_theme_v2', theme);
   }, [theme]);
 
   const toggleTheme = () => {

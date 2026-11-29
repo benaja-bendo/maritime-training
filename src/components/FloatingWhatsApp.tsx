@@ -10,7 +10,7 @@ export default function FloatingWhatsApp() {
   return (
     <a
       href={telLink}
-      className="fixed bottom-6 right-6 z-40 flex items-center justify-center w-14 h-14 rounded-full bg-primary text-white shadow-xl hover:bg-primary hover:scale-105 active:scale-95 transition-all group"
+      className="fixed bottom-6 right-6 z-40 flex items-center justify-center w-14 h-14 rounded-full bg-[#c99a0c] text-white shadow-xl hover:bg-[#d8a915] hover:scale-105 active:scale-95 transition-all group"
       aria-label="Contact us by phone"
       title="Contact us by phone"
     >

@@ -17,13 +17,15 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative bg-slate-950 text-slate-100 border-t border-slate-800 overflow-hidden">
+    <footer className="relative bg-[#1f66c2] dark:bg-[#0f3a6e] text-white overflow-hidden">
 
       <div className="container-app relative z-10 py-16 grid grid-cols-1 md:grid-cols-12 gap-10">
         {/* Colonne 1 : Présentation officielle (comme dans l'image 3) */}
         <div className="md:col-span-5">
           <div className="flex items-center gap-3 mb-5">
-            <LogoMark className="h-14 brightness-0 invert" />
+            <span className="w-16 h-16 shrink-0 rounded-full bg-white ring-2 ring-white/70 flex items-center justify-center overflow-hidden">
+              <LogoMark className="h-[78%]" />
+            </span>
             <div>
               <span className="font-bold text-lg text-white leading-tight block">
                 PANAMA MARITIME
@@ -145,7 +147,7 @@ export default function Footer() {
               />
               <button
                 type="submit"
-                className="w-full py-2.5 px-4 rounded-lg bg-[#1b64b8] text-white font-bold text-sm border border-sky-400/30 hover:bg-[#155198] transition-colors"
+                className="w-full sm:w-auto sm:px-12 py-2.5 rounded-sm bg-[#123f78] text-white text-sm border border-white/60 hover:bg-[#0d3060] transition-colors"
               >
                 Subscribe
               </button>
@@ -154,8 +156,8 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="relative z-10 border-t border-slate-800 bg-slate-900/70">
-        <div className="container-app py-5 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-300 gap-3">
+      <div className="relative z-10 bg-[#123f78] dark:bg-[#0a2a52]">
+        <div className="container-app py-5 flex flex-col sm:flex-row items-center justify-between text-xs text-sky-100 gap-3">
           <p>
             © {SITE.name} 1998 - {new Date().getFullYear()}. All rights reserved.
           </p>

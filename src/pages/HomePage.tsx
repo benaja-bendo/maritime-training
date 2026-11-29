@@ -8,9 +8,8 @@ import {
   CheckCircle2,
   CheckSquare,
   Anchor,
-  Globe2,
+  ChevronDown,
   Clock,
-  Award,
   Compass,
   FileCheck2,
   MapPin,
@@ -24,26 +23,45 @@ import cargoAerialImg from '@/assets/home/cargo-aerial.jpg';
 import vesselRadarImg from '@/assets/home/vessel-radar.jpg';
 import presenceMapImg from '@/assets/home/presence-map.jpg';
 
+// Points forts (textes du site précédent, repris tels quels).
 const HIGHLIGHTS = [
   {
-    icon: Globe2,
     title: 'Global Maritime Reach',
     desc: 'Serving seafarers from 40+ nationalities through our Panama City hub and partner centers.',
   },
   {
-    icon: ShieldCheck,
     title: 'AMP & ISO 9001:2015',
     desc: 'Authorized by the Panama Maritime Authority and certified under GCL International.',
   },
   {
-    icon: Clock,
     title: 'Immediate Enrollment',
     desc: 'Continuous registration with instant 24/7 access to digital study materials.',
   },
   {
-    icon: Award,
     title: 'STCW & MLC Mastery',
     desc: 'Over 50 certified courses from Basic Safety to Senior Officer competency.',
+  },
+];
+
+// Trois colonnes image + texte sous le bandeau (textes du site précédent, repris tels quels).
+const INTRO_COLUMNS = [
+  {
+    img: bridgeConsoleImg,
+    alt: 'Modern ship bridge navigation console',
+    title: 'Operational & Officer Competency',
+    text: 'Comprehensive bridge, safety, and engine-room programmes aligned with the latest IMO conventions and 2010 Manila Amendments.',
+  },
+  {
+    img: cargoAerialImg,
+    alt: 'Container vessel at sea',
+    title: 'Flexible Classroom & Online Access',
+    text: 'Combine structured classroom sessions with lifetime access to our 24/7 online learning platform from any port or vessel.',
+  },
+  {
+    img: vesselRadarImg,
+    alt: 'Maritime vessel radar mast',
+    title: 'Official Quality & Accreditation',
+    text: 'Certified by GCL International (UKAS 5965 · Cert. No. 82Q17841) and authorized by the Panama Maritime Authority (AMP).',
   },
 ];
 
@@ -95,113 +113,67 @@ export default function HomePage() {
     <>
       <Hero />
 
-      {/* SECTION 1 : 4 Overlapping Feature Cards (inspired by maritime reference layout) */}
-      <section className="relative z-20 -mt-12 pb-12">
-        <div className="container-app">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {HIGHLIGHTS.map((item) => (
-              <div
-                key={item.title}
-                className="bg-white dark:bg-[#112240] rounded-xl p-6 shadow-lg border border-sky-100 dark:border-sky-900/70 flex flex-col items-center text-center transition-transform hover:-translate-y-1"
-              >
-                <div className="w-12 h-12 rounded-xl bg-sky-50 dark:bg-sky-950/80 text-[#1b64b8] dark:text-sky-400 flex items-center justify-center mb-4">
-                  <item.icon className="w-6 h-6" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">
+      {/* SECTION 1 : trois colonnes image + texte */}
+      <section className="py-14 md:py-20 bg-white dark:bg-[#0a192f]">
+        <div className="container-app max-w-6xl text-center mb-12">
+          <h2 className="text-3xl sm:text-4xl font-bold text-[#1a5aa6] dark:text-white">
+            Trusted Partner in Maritime Training &amp; Certification
+          </h2>
+          <p className="mt-3 text-slate-600 dark:text-slate-300 text-base sm:text-lg">
+            {SITE.name} delivers IMO-compliant instruction for officers, ratings, and offshore personnel worldwide.
+          </p>
+        </div>
+        <div className="container-app max-w-6xl grid grid-cols-1 md:grid-cols-3 gap-10">
+          {INTRO_COLUMNS.map((col) => (
+            <div key={col.title}>
+              <img
+                src={col.img}
+                alt={col.alt}
+                className="w-full h-56 object-cover"
+                loading="lazy"
+              />
+              <h3 className="mt-5 text-lg font-bold text-[#1a5aa6] dark:text-sky-300">{col.title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">{col.text}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Points forts */}
+        <div className="container-app max-w-6xl mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {HIGHLIGHTS.map((item) => (
+            <div key={item.title} className="border-t-4 border-[#1a5aa6] dark:border-[#e0b21b] pt-4">
+              <h3 className="font-bold text-slate-900 dark:text-white">{item.title}</h3>
+              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Liste dépliable des points forts + encadré vérification */}
+        <div className="container-app max-w-6xl mt-14 grid grid-cols-1 md:grid-cols-2 gap-10 items-start">
+          <div className="border-t border-slate-300 dark:border-slate-700">
+            {WHY_PMTS.map((item) => (
+              <details key={item.title} className="group border-b border-slate-300 dark:border-slate-700">
+                <summary className="flex items-center justify-between gap-4 py-3 px-1 cursor-pointer list-none text-[17px] italic text-slate-700 dark:text-slate-200">
                   {item.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4 flex-1">
-                  {item.desc}
-                </p>
-                <span className="w-10 h-1 rounded-full bg-[#1b64b8] dark:bg-[#dfa716]" />
-              </div>
+                  <ChevronDown className="w-5 h-5 shrink-0 rounded-full border border-slate-500 p-0.5 transition-transform group-open:rotate-180" />
+                </summary>
+                <p className="pb-4 px-1 text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">{item.desc}</p>
+              </details>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* SECTION 2 : Accredited Maritime Training — 3 Pillars with real maritime photography */}
-      <section className="relative py-14 md:py-20 bg-white dark:bg-[#0a192f] transition-colors duration-200">
-        <div className="container-app">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="section-label">STCW Courses · Accredited Excellence</span>
-            <h2 className="mt-2 text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
-              Trusted Partner in Maritime Training &amp; Certification
-            </h2>
-            <p className="mt-3 text-slate-600 dark:text-slate-300 text-base sm:text-lg">
-              {SITE.name} delivers IMO-compliant instruction for officers, ratings, and offshore personnel worldwide.
+          <div className="md:justify-self-end w-full max-w-sm bg-slate-50 dark:bg-[#112240] border border-slate-200 dark:border-sky-950 p-6">
+            <h3 className="text-lg font-bold text-[#1a5aa6] dark:text-sky-300">Verify a certificate</h3>
+            <p className="mt-2 text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">
+              Check online that a certificate issued by {SITE.name} is authentic, using its number or the
+              holder’s ID or passport number.
             </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Pillar 1 */}
-            <div className="card p-6 flex flex-col bg-white dark:bg-[#112240] border border-sky-100 dark:border-sky-950 shadow-sm hover:shadow-md transition-all rounded-xl">
-              <div className="relative h-56 rounded-lg overflow-hidden mb-5 bg-slate-900">
-                <img
-                  src={bridgeConsoleImg}
-                  alt="Modern ship bridge navigation console"
-                  className="w-full h-full object-cover object-center"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#071326]/90 via-[#0a192f]/30 to-transparent flex items-end p-4">
-                  <span className="px-3 py-1 rounded bg-[#1b64b8] text-white text-xs font-bold uppercase tracking-wider">
-                    STCW 2010 Manila Amendments
-                  </span>
-                </div>
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                Operational &amp; Officer Competency
-              </h3>
-              <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed flex-1">
-                Comprehensive bridge, safety, and engine-room programmes aligned with the latest IMO conventions
-                and 2010 Manila Amendments.
-              </p>
-            </div>
-
-            {/* Pillar 2 */}
-            <div className="card p-6 flex flex-col bg-white dark:bg-[#112240] border border-sky-100 dark:border-sky-950 shadow-sm hover:shadow-md transition-all rounded-xl">
-              <div className="relative h-56 rounded-lg overflow-hidden mb-5 bg-slate-900">
-                <img
-                  src={cargoAerialImg}
-                  alt="Container vessel at sea"
-                  className="w-full h-full object-cover object-center"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#071326]/90 via-[#0a192f]/30 to-transparent flex items-end p-4">
-                  <span className="px-3 py-1 rounded bg-[#dfa716] text-slate-950 text-xs font-bold uppercase tracking-wider">
-                    Blended &amp; 24/7 E-Learning
-                  </span>
-                </div>
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                Flexible Classroom &amp; Online Access
-              </h3>
-              <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed flex-1">
-                Combine structured classroom sessions with lifetime access to our 24/7 online learning platform
-                from any port or vessel.
-              </p>
-            </div>
-
-            {/* Pillar 3 */}
-            <div className="card p-6 flex flex-col bg-white dark:bg-[#112240] border border-sky-100 dark:border-sky-950 shadow-sm hover:shadow-md transition-all rounded-xl">
-              <div className="relative h-56 rounded-lg overflow-hidden mb-5 bg-slate-900">
-                <img
-                  src={vesselRadarImg}
-                  alt="Maritime vessel radar mast"
-                  className="w-full h-full object-cover object-center"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#071326]/90 via-[#0a192f]/35 to-transparent flex items-end p-4">
-                  <span className="px-3 py-1 rounded bg-slate-900/90 border border-white/30 text-white text-xs font-bold uppercase tracking-wider">
-                    ISO 9001:2015 · AMP Authorized
-                  </span>
-                </div>
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                Official Quality &amp; Accreditation
-              </h3>
-              <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed flex-1">
-                Certified by GCL International (UKAS 5965 · Cert. No. 82Q17841) and authorized by the Panama
-                Maritime Authority (AMP).
-              </p>
-            </div>
+            <Link
+              to="/verification"
+              className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-[#1a5aa6] text-white text-sm hover:bg-[#123f78] transition-colors"
+            >
+              <Search className="w-4 h-4" />
+              Verify now
+            </Link>
           </div>
         </div>
       </section>
