@@ -23,6 +23,7 @@ import { loadCoursePedagogicalContent } from '@/lib/pedagogy-data';
 import type { StudentAccessRecord } from '@/types/student-access';
 import type { CoursePedagogicalContent } from '@/types/pedagogy';
 import { formatDays, formatHours } from '@/lib/format';
+import { SITE } from '@/config/site';
 
 export default function StudentPortalPage() {
   const { token } = useParams<{ token: string }>();
@@ -124,10 +125,13 @@ export default function StudentPortalPage() {
             {error || 'Ce lien d’accès ne permet pas de consulter les formations.'}
           </p>
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#08182d] text-xs text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
-            Si vous êtes inscrit à une formation PMTS et que vous pensez qu’il s’agit d’une erreur, veuillez contacter l’administration à l’adresse :
-            <a href="mailto:contact@p-mts.online" className="block text-[#1b64b8] dark:text-sky-400 font-semibold mt-1">
-              contact@p-mts.online
-            </a>
+            Si vous êtes inscrit à une formation PMTS et que vous pensez qu’il s’agit d’une erreur, veuillez contacter l’administration
+            {SITE.phone ? ' au :' : '.'}
+            {SITE.phone && (
+              <a href={`tel:${SITE.phone.replace(/\s/g, '')}`} className="block text-[#1b64b8] dark:text-sky-400 font-semibold mt-1">
+                {SITE.phone}
+              </a>
+            )}
           </div>
           <Link to="/" className="btn-secondary inline-block mt-4 text-xs">
             Retour à l’accueil

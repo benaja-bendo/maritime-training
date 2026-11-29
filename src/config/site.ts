@@ -24,7 +24,9 @@ export const SITE: SiteInfo = {
     'Panama’s leading maritime training centre – offering IMO-compliant, STCW-certified programmes for officers, cadets and seafarers around the world.',
   hours: 'Monday – Friday, 08:00 – 17:00 (EST)',
   address: 'Panama City',
-  emails: ['contact.admin@p-mts.online', 'contact@p-mts.online'],
+  // Vide : aucune adresse affichée sur le site (demande du client, 2026-11-29). L'adresse
+  // contact.admin@panamamaritime-training.co sert sur les certificats, pas sur le site.
+  emails: [],
   // En attente. Numéros fournis : +507 000 000 (invalide) et +507 6000 0000 (semble factice).
   phone: '+507 833-6462',
   whatsapp: null,
