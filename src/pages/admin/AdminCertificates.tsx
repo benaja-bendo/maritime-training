@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Camera, FileUp, Plus, Save, Search, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { Camera, Check, Copy, ExternalLink, FileUp, Link2, Plus, Save, Search, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { getAllCourses } from '@/lib/data';
 import { COURSES } from '@/data/courses';
 import { prepareIdPhoto, PhotoError } from '@/lib/image';
 import { getCountries } from '@/lib/countries';
 import {
+  certificateLinkUrl,
   emptyStudent,
+  generateMissingLinks,
   listAdminStudents,
   missingForPublish,
   newCertificate,
@@ -352,8 +354,8 @@ export default function AdminCertificates({ email }: { email: string }) {
       { ...form, certificates: form.certificates.map((c) => (ids.has(c.id) ? { ...c, status: 'published' as const } : c)) },
       'publication',
       ids.size > 1
-        ? `${ids.size} certificats publiés (même numéro) : ils sont visibles dans la vérification.`
-        : 'Certificat publié : il est maintenant visible dans la vérification.',
+        ? `${ids.size} certificats publiés (même numéro) : chacun a son lien public (à copier ci-dessous).`
+        : 'Certificat publié : son lien public est prêt (bouton « Copier le lien »).',
     );
   };
 
@@ -379,13 +381,42 @@ export default function AdminCertificates({ email }: { email: string }) {
         ),
       },
       'révocation',
-      'Certificat révoqué : la vérification l’affiche comme révoqué.',
+      'Certificat révoqué : son lien public affiche désormais « Certificate not found ».',
     ).then(() => setRevokeId(null));
+
+  const missingLinks = students.reduce(
+    (n, s) => n + s.certificates.filter((c) => c.status === 'published' && !c.link_token).length,
+    0,
+  );
+  const generateLinks = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const n = await generateMissingLinks(students, email);
+      setNotice(`${n} lien(s) de certificat créé(s).`);
+      setForm(null);
+      setSaved(null);
+      await refresh();
+    } catch (e) {
+      setError(errMsg(e));
+    }
+    setBusy(false);
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
       {/* Liste */}
       <aside className="card p-4">
+        {missingLinks > 0 && (
+          <button
+            disabled={busy}
+            onClick={generateLinks}
+            className="w-full mb-3 btn-secondary !py-2 !px-3 text-sm disabled:opacity-50"
+            title="Crée le lien public des certificats publiés qui n’en ont pas encore"
+          >
+            <Link2 className="w-4 h-4" /> Générer les liens manquants ({missingLinks})
+          </button>
+        )}
         <div className="flex gap-2 mb-3">
           <button onClick={() => open(null)} className="btn-primary !py-2 !px-3 text-sm flex-1">
             <Plus className="w-4 h-4" /> Nouvelle personne
@@ -459,8 +490,8 @@ export default function AdminCertificates({ email }: { email: string }) {
           <div className="card p-8 text-center text-slate-400 text-sm">
             Sélectionnez une personne, ou créez une nouvelle fiche.
             <p className="mt-3 text-xs text-slate-500">
-              Tout certificat est d’abord un brouillon, invisible du public. Il n’apparaît dans la
-              vérification qu’une fois publié, avec les informations de session complètes.
+              Tout certificat est d’abord un brouillon, invisible du public. Son lien public n’existe
+              qu’une fois publié, avec les informations de session complètes.
             </p>
           </div>
         ) : (
@@ -830,6 +861,11 @@ export default function AdminCertificates({ email }: { email: string }) {
                           Publié le {c.published_on} par {c.published_by}. Les modifications sont visibles du public dès l’enregistrement de la fiche, et inscrites au journal.
                           {c.bundle && ` Module de « ${c.bundle} » : les 4 modules partagent le même numéro.`}
                         </p>
+                        {c.link_token ? (
+                          <CertificateLink url={certificateLinkUrl(c.link_token)} />
+                        ) : (
+                          <p className="text-xs text-amber-300 mb-2">Lien public créé au prochain enregistrement de la fiche.</p>
+                        )}
                         {revokeId === c.id ? (
                           <div className="flex flex-wrap gap-2 items-end">
                             <Lbl label="Motif de la révocation *" className="flex-1 min-w-[16rem]"><input className={inputCls} value={revokeReason} onChange={(e) => setRevokeReason(e.target.value)} /></Lbl>
@@ -868,6 +904,33 @@ export default function AdminCertificates({ email }: { email: string }) {
           </>
         )}
       </section>
+    </div>
+  );
+}
+
+/** Lien public d'un certificat publié, avec copie en un clic. */
+function CertificateLink({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt('Copiez ce lien :', url);
+    }
+  };
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-sm border border-[#294769] bg-[#0b1b30] px-3 py-2">
+      <Link2 className="w-4 h-4 text-sky-300 shrink-0" />
+      <code className="text-xs text-sky-200 break-all flex-1 min-w-[12rem]">{url}</code>
+      <button onClick={copy} className="btn-secondary !py-1.5 !px-3 text-xs">
+        {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+        {copied ? 'Copié' : 'Copier le lien'}
+      </button>
+      <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-300 hover:underline inline-flex items-center gap-1">
+        <ExternalLink className="w-3.5 h-3.5" /> Ouvrir
+      </a>
     </div>
   );
 }

@@ -74,6 +74,7 @@ function toStudent(id: string, d: Record<string, unknown>): AdminStudent {
         published_by: str(c.published_by),
         published_on: str(c.published_on),
         bundle: str(c.bundle),
+        link_token: str(c.link_token),
       } satisfies AdminCertificate;
     }),
   };
@@ -88,6 +89,27 @@ const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newStudentCode = () =>
   'STU-' +
   Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => CODE_ALPHABET[b % 32]).join('');
+
+// Jeton du lien public d'un certificat : 24 caractères aléatoires (~143 bits), impossible à deviner.
+const TOKEN_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+const newLinkToken = () => {
+  const out: string[] = [];
+  while (out.length < 24) {
+    for (const b of crypto.getRandomValues(new Uint8Array(32))) {
+      if (b < 248 && out.length < 24) out.push(TOKEN_ALPHABET[b % 62]); // 248 = 4 × 62 : pas de biais
+    }
+  }
+  return out.join('');
+};
+
+// Seuls les 4 derniers caractères du numéro de pièce sont publiés (ex. « ••••3780 »).
+export function maskIdentifier(v: string): string {
+  const clean = v.replace(/\s/g, '');
+  if (!clean) return '';
+  return '••••' + clean.slice(-4);
+}
+
+export const certificateLinkUrl = (token: string) => `${window.location.origin}/certificate/${token}`;
 
 function describeChanges(prev: AdminStudent | null, next: AdminStudent): string {
   const parts: string[] = [];
@@ -171,7 +193,7 @@ export async function saveAdminStudent(
       return { ...c, published_by: actor, published_on: today };
     }
     return c;
-  });
+  }).map((c) => (c.status === 'published' && !c.link_token ? { ...c, link_token: newLinkToken() } : c));
 
   const id = next.id || doc(collection(db, 'admin_students')).id;
   const code = next.student_code.trim() || newStudentCode();
@@ -274,8 +296,41 @@ export async function saveAdminStudent(
     batch.set(doc(db, 'site_status', 'verification'), { open: true, updated_at: serverTimestamp() });
   }
   for (const hash of obsolete) batch.delete(doc(db, 'certificate_keys', hash));
+
+  // Liens publics par certificat : écrits pour chaque certificat publié, retirés dès qu'un
+  // certificat est révoqué, supprimé ou perd son jeton. Numéro de pièce masqué.
+  const masked = maskIdentifier(ident.passport || ident.national_id);
+  const liveTokens = new Set<string>();
+  for (const c of merged.certificates) {
+    if (c.status !== 'published' || !c.link_token) continue;
+    liveTokens.add(c.link_token);
+    batch.set(doc(db, 'certificate_links', c.link_token), {
+      full_name,
+      id_masked: masked,
+      certificate_number: c.certificate_number,
+      course_name: c.course_name,
+      issued_on: c.completed_on,
+      audit_id: auditRef.id,
+      updated_at: serverTimestamp(),
+    });
+  }
+  for (const c of prev?.certificates ?? []) {
+    if (c.link_token && !liveTokens.has(c.link_token)) batch.delete(doc(db, 'certificate_links', c.link_token));
+  }
   await batch.commit();
   return merged;
+}
+
+// Crée les liens des certificats publiés avant l'arrivée des liens (un enregistrement par dossier).
+export async function generateMissingLinks(students: AdminStudent[], actor: string): Promise<number> {
+  let count = 0;
+  for (const s of students) {
+    const missing = s.certificates.filter((c) => c.status === 'published' && !c.link_token).length;
+    if (!missing) continue;
+    await saveAdminStudent(s, s, actor, 'liens certificats');
+    count += missing;
+  }
+  return count;
 }
 
 // ---------- Inscriptions ----------

@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   ShieldCheck,
-  Search,
   BookOpen,
   GraduationCap,
   CheckCircle2,
@@ -162,17 +161,16 @@ export default function HomePage() {
             ))}
           </div>
           <div className="md:justify-self-end w-full max-w-sm bg-slate-50 dark:bg-[#112240] border border-slate-200 dark:border-sky-950 p-6">
-            <h3 className="text-lg font-bold text-[#1a5aa6] dark:text-sky-300">Verify a certificate</h3>
+            <h3 className="text-lg font-bold text-[#1a5aa6] dark:text-sky-300">Certificate verification</h3>
             <p className="mt-2 text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">
-              Check online that a certificate issued by {SITE.name} is authentic, using its number or the
-              holder’s ID or passport number.
+              Every certificate issued by {SITE.name} comes with its own secure verification link. Open the
+              link given with the certificate to confirm it is authentic.
             </p>
             <Link
-              to="/verification"
+              to="/contact"
               className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-[#1a5aa6] text-white text-sm hover:bg-[#123f78] transition-colors"
             >
-              <Search className="w-4 h-4" />
-              Verify now
+              Lost your link? Contact us
             </Link>
           </div>
         </div>
@@ -299,10 +297,10 @@ export default function HomePage() {
               },
               {
                 icon: ShieldCheck,
-                to: '/verification',
-                title: 'Certificate Verification',
-                desc: 'Verify official certificate authenticity using certificate number or ID.',
-                cta: 'Verify Certificate',
+                to: '/about',
+                title: 'About PMTS',
+                desc: 'Discover our school, our training approach and our team.',
+                cta: 'Learn More',
               },
               {
                 icon: CheckCircle2,
@@ -372,11 +370,11 @@ export default function HomePage() {
 
             <div className="flex flex-wrap gap-4">
               <Link
-                to="/verification"
+                to="/courses"
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#dfa716] text-slate-950 font-bold hover:bg-[#ebd06c] transition-all"
               >
-                <Search className="w-4 h-4" />
-                Verify Certificate
+                <BookOpen className="w-4 h-4" />
+                View Courses
               </Link>
               <Link
                 to="/contact"

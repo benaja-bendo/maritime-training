@@ -355,6 +355,7 @@ export function mergeParsed(
           completed_on: c.completed_on,
           ...fields,
           status: 'draft',
+          link_token: '',
           revoked_reason: '',
           published_by: '',
           published_on: '',

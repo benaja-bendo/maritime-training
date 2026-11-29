@@ -35,6 +35,7 @@ export const newCertificate = (course: {
   published_by: '',
   published_on: '',
   bundle: '',
+  link_token: '',
 });
 
 // Ce qu'il faut renseigner avant qu'un certificat puisse être vu du public.

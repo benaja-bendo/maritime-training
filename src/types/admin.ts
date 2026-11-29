@@ -21,6 +21,8 @@ export interface AdminCertificate {
   published_on: string;
   /** Nom de la formation groupée (ex. BST) quand ce certificat est un module : tous partagent un même numéro. */
   bundle: string;
+  /** Jeton aléatoire du lien public /certificate/<jeton> (créé à la publication). */
+  link_token: string;
 }
 
 // Dossier de travail du personnel (collection admin_students) : contient les brouillons,

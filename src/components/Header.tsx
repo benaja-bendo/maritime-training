@@ -10,7 +10,6 @@ const links = [
   { to: '/about', label: 'About' },
   { to: '/courses', label: 'Courses' },
   { to: '/register', label: 'Apply Here' },
-  { to: '/verification', label: 'Verification' },
   { to: '/volunteers', label: 'Volunteers' },
   { to: '/contact', label: 'Contact Us' },
 ];

@@ -204,16 +204,15 @@ export default function CourseDetailPage() {
               <div>
                 <h3 className="font-bold text-lg text-slate-900 dark:text-white">Already Certified?</h3>
                 <p className="text-slate-600 dark:text-slate-300 text-sm mt-0.5">
-                  Verify the authenticity of your certificates on our official verification portal.
+                  Each certificate comes with its own secure verification link. Lost yours? Contact us.
                 </p>
               </div>
             </div>
             <Link
-              to="/verification"
+              to="/contact"
               className="btn-royal whitespace-nowrap"
             >
-              <ShieldCheck className="w-4 h-4" />
-              Verification Portal
+              Contact Us
             </Link>
           </div>
         </div>

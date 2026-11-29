@@ -114,6 +114,35 @@ export async function isVerificationOpen(): Promise<boolean> {
   return snap.exists() && snap.data().open === true;
 }
 
+/** Contenu public d'un lien de certificat (/certificate/<jeton>). */
+export interface CertificateLinkView {
+  full_name: string;
+  id_masked: string;
+  certificate_number: string;
+  course_name: string;
+  issued_on: string;
+}
+
+// null : jeton inconnu, certificat révoqué ou supprimé.
+export async function getCertificateLink(token: string): Promise<CertificateLinkView | null> {
+  if (!/^[A-Za-z0-9]{24}$/.test(token)) return null;
+  const { isFirebaseConfigured, getDb } = await import('@/lib/firebase');
+  if (!isFirebaseConfigured) throw new ServiceUnavailableError();
+  const { doc, getDoc } = await import('firebase/firestore');
+  const snap = await withTimeout(getDoc(doc(getDb(), 'certificate_links', token)), 15_000);
+  if (!snap.exists()) return null;
+  const d = snap.data();
+  const s = (v: unknown) => (typeof v === 'string' ? v : '');
+  if (!s(d.full_name) || !s(d.certificate_number)) return null;
+  return {
+    full_name: s(d.full_name),
+    id_masked: s(d.id_masked),
+    certificate_number: s(d.certificate_number),
+    course_name: s(d.course_name),
+    issued_on: s(d.issued_on),
+  };
+}
+
 export async function submitVolunteer(_volunteer: VolunteerInput): Promise<void> {
   throw new ServiceUnavailableError('Volunteer applications cannot be submitted yet.');
 }

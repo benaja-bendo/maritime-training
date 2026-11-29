@@ -92,11 +92,6 @@ export default function Footer() {
               </Link>
             </li>
             <li>
-              <Link to="/verification" className="hover:text-amber-300 transition-colors flex items-center gap-1.5">
-                <span>Document verification</span> <span className="text-amber-300 font-bold">»</span>
-              </Link>
-            </li>
-            <li>
               <Link to="/about" className="hover:text-amber-300 transition-colors flex items-center gap-1.5">
                 <span>About PMTS</span> <span className="text-amber-300 font-bold">»</span>
               </Link>

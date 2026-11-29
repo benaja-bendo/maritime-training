@@ -5,7 +5,7 @@ import Layout from '@/components/Layout';
 import HomePage from '@/pages/HomePage';
 import CoursesPage from '@/pages/CoursesPage';
 import CourseDetailPage from '@/pages/CourseDetailPage';
-import VerificationPage from '@/pages/VerificationPage';
+import CertificatePage from '@/pages/CertificatePage';
 import VolunteersPage from '@/pages/VolunteersPage';
 import RegistrationPage from '@/pages/RegistrationPage';
 import AboutPage from '@/pages/AboutPage';
@@ -46,7 +46,9 @@ function App() {
             <Route path="/courses" element={<CoursesPage />} />
             <Route path="/courses/:id" element={<CourseDetailPage />} />
             <Route path="/register" element={<RegistrationPage />} />
-            <Route path="/verification" element={<VerificationPage />} />
+            {/* Recherche publique retirée (2026-11-30) : chaque certificat a son lien personnel. */}
+            <Route path="/verification" element={<Navigate to="/" replace />} />
+            <Route path="/certificate/:token" element={<CertificatePage />} />
             <Route path="/volunteers" element={<VolunteersPage />} />
             <Route path="/learn/:token" element={<StudentPortalPage />} />
             <Route path="/etudiant/:token" element={<StudentPortalPage />} />
