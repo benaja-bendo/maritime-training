@@ -45,7 +45,7 @@ export default function Header() {
               to="/courses"
               className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-[#4a8fd6] hover:text-[#1a5aa6] dark:text-sky-300"
             >
-              Cursos Para Marinos
+              Maritime Training · Panama
               <Globe className="w-4 h-4" />
             </Link>
             <button
