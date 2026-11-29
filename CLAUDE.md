@@ -6,8 +6,8 @@ Le **site public est en anglais** (depuis le 2026-11-02, anglais britannique com
 - Production : https://maritime-training-app.web.app (Firebase Hosting)
 - Dépôt : https://github.com/benaja-bendo/maritime-training — **public**
 - Projet Firebase : `maritime-training-app` (console : https://console.firebase.google.com/project/maritime-training-app), formule gratuite Spark
-- Domaine personnalisé : **`panamamaritime-training.co`** (depuis le 2026-11-29, ajouté dans Firebase Hosting ; canonique, sitemap, robots et `og:image` pointent dessus). L'ancien domaine `p-mts.online` reste branché dans Hosting mais n'est plus cité dans le code.
-- E-mail : `contact.admin@panamamaritime-training.co` sert sur les **certificats**, pas sur le site : `SITE.emails` est vide (aucune adresse affichée, demande du client).
+- Domaine personnalisé : **`p-mts.online`** (`www` redirige dessus) ; canonique, sitemap, robots et `og:image` pointent dessus. Ne pas brancher de domaine reprenant le nom d'un autre organisme (`panamamaritimetraining.co` retiré de Hosting le 2026-11-30).
+- E-mail : aucune adresse affichée sur le site (`SITE.emails` vide, demande du client) ; l'adresse `contact.admin@…` sert sur les certificats.
 
 ## Stack
 
@@ -159,7 +159,7 @@ Un `git push` sur `main` déclenche `.github/workflows/deploy.yml` (GitHub Actio
 - **Données de certificats** : à fournir par le client (nom, n° de carte d'identité et/ou passeport, formation, n° de certificat, dates d'obtention et d'échéance), puis à importer (voir « Vérification »). Il a parlé de « valide » ou « en cours de validité » : les deux mots sont traités comme un seul statut (**Valid**), l'autre étant **Expired**. Si un autre statut est voulu (ex. formation en cours, certificat révoqué), le dire.
 - **Espace d'administration** : le client a demandé (note vocale du 2026-10-29) à inscrire lui-même des personnes et à choisir leurs certificats. Après clarification relayée (usage légitime, besoin de maîtriser l'outil pendant les tests), il a été construit **avec les garde-fous ci-dessus** (brouillon, publication conditionnée à des preuves de session, journal). Ne pas les assouplir sans nouvelle clarification : ce sont des certificats de sécurité maritime. À faire : activer Google, créer les comptes `admins` (e-mails à fournir).
 - **Mode de paiement** de l'avance et du solde (virement, mobile money, carte...).
-- **E-mail de contact** : aucune adresse affichée sur le site (2026-11-29) ; `contact.admin@panamamaritime-training.co` est réservée aux certificats. Attention : `pmts.online` (sans tiret) appartient à un tiers.
+- **E-mail de contact** : aucune adresse affichée sur le site (2026-11-29) ; l'adresse `contact.admin@…` est réservée aux certificats. Attention : `pmts.online` (sans tiret) appartient à un tiers.
 - **Téléphone** : `+507 833-6462` (bouton d'appel flottant, accueil, portail étudiant). WhatsApp : `null`.
 - **Page À propos** (texte fourni par le client, repris tel quel à de petites corrections typographiques près) : contient des affirmations à **faire documenter avant mise en ligne publique** : accréditation complète AMP en 2016, reconnaissance OPITO, 2 000 diplômés de 40 nationalités, fondation en 2014, noms, titres et parcours de 4 instructeurs, équipements (simulateurs, piscine, etc.). Le texte ressemble par endroits à un modèle générique (incohérence copyright 2011 / fondation 2014, coordonnées factices, mentions « Catégorie: » parasites retirées). Pour des certificats de sécurité maritime, une fausse accréditation est un risque juridique sérieux.
 - **Chiffres de l'accueil** (50+ formations, 2 000 diplômés, 40+ nationalités, 2014) alignés sur la page À propos du client ; ils remplacent « 1200+ étudiants / 15 ans / 100 % certifiées » du prototype.
