@@ -33,7 +33,7 @@ const HIGHLIGHTS = [
   {
     icon: ShieldCheck,
     title: 'AMP & ISO 9001:2015',
-    desc: 'Authorized by the Panama Maritime Authority and certified under GCL International.',
+    desc: 'Authorized by the Panama Maritime Authority.',
   },
   {
     icon: Clock,
@@ -198,8 +198,7 @@ export default function HomePage() {
                 Official Quality &amp; Accreditation
               </h3>
               <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed flex-1">
-                Certified by GCL International (UKAS 5965 · Cert. No. 82Q17841) and authorized by the Panama
-                Maritime Authority (AMP).
+                Authorized by the Panama Maritime Authority (AMP).
               </p>
             </div>
           </div>

@@ -45,7 +45,7 @@ const TIMELINE = [
   { year: '1998', text: 'Founded in Panama City by an experienced team of merchant marine officers' },
   { year: '2005', text: 'Awarded official accreditation by the Panama Maritime Authority (AMP) as an Authorized Training Center' },
   { year: '2010', text: 'Full compliance implemented for the 2010 Manila Amendments to the STCW Convention' },
-  { year: '2015', text: 'Awarded ISO 9001:2015 international quality management certification (Global Group / UKAS 5965)' },
+  { year: '2015', text: 'Awarded ISO 9001:2015 international quality management certification' },
   { year: '2020', text: 'Launch of the 24/7 e-learning platform with permanent lifetime access and 360° bridge simulation reviews' },
   { year: '2026', text: 'Over 2,000 officers and seafarers certified across more than 40 international nationalities' },
 ];
@@ -117,7 +117,7 @@ const FACILITIES = [
 const ACCREDITATIONS = [
   { code: 'AMP', name: 'Autoridad Marítima de Panamá', desc: 'Authorized Training Center' },
   { code: 'IMO', name: 'International Maritime Organization', desc: 'STCW Global Standards' },
-  { code: 'ISO 9001', name: 'Global Group · UKAS 5965', desc: 'ISO 9001:2015 Quality Certified' },
+  { code: 'ISO 9001', name: 'Quality Management System', desc: 'ISO 9001:2015 Quality Certified' },
   { code: 'STCW', name: 'STCW 2010 Convention', desc: 'Manila Amendments' },
 ];
 
