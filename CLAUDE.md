@@ -135,6 +135,10 @@ Page interne (non liée depuis le site, `noindex`), chargée à part. Onglets : 
 
 Le CLI Firebase est installé et connecté sur le poste du développeur. `firebase.json` envoie toutes les URL vers `index.html` (routage côté client) et met en cache long **seulement** les fichiers hachés de `/assets` : les pages HTML sont en `no-cache`, sinon un navigateur garde l'ancienne version jusqu'à une heure après un déploiement (constaté le 2026-10-29). Après une mise en ligne, un navigateur qui avait déjà une ancienne page en cache peut encore avoir besoin d'un rechargement forcé (Cmd+Maj+R) une seule fois. `npm run deploy` ne publie que Hosting : les règles Firestore se publient à part.
 
+### Déploiement automatique
+
+Un `git push` sur `main` déclenche `.github/workflows/deploy.yml` (GitHub Actions) : `npm ci`, `npm run typecheck`, `npm run build`, puis déploiement Hosting sur le canal `live` de `maritime-training-app`. Le build lit la config web Firebase dans les **variables** du dépôt GitHub (`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`) et le déploiement utilise le secret `FIREBASE_SERVICE_ACCOUNT_MARITIME_TRAINING_APP`. Les règles Firestore **ne sont pas** publiées par ce workflow : `firebase deploy --only firestore:rules` à la main, après test.
+
 ## À confirmer avec le client
 
 - **Logo** : fichier reçu en JPEG (1536×1024) sur fond bleu nuit, détouré à partir de cette image : l'écusson ne dépasse pas 507×590 px, il est net jusqu'à environ 110 px de haut sur écran à haute densité, au-delà il faudra l'original vectoriel (SVG/AI/PDF). À 16 px (onglet du navigateur) l'écusson se réduit à une pastille colorée reconnaissable, pas lisible dans le détail. Le client doit aussi confirmer qu'il autorise l'usage de son logo dans cette démonstration.
