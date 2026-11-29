@@ -43,12 +43,8 @@ export default function AdminApp() {
   }, []);
 
   useEffect(() => {
-    // Si l'administrateur loncleodiala@gmail.com a une session active enregistrée
-    const saved = localStorage.getItem('pmts_admin_email');
-    if (saved && saved.toLowerCase().trim() === 'loncleodiala@gmail.com') {
-      setAccess({ state: 'ok', email: 'loncleodiala@gmail.com' });
-      return;
-    }
+    // Ancien « accès direct » sans connexion, retiré le 2026-11-29 : on efface sa trace.
+    localStorage.removeItem('pmts_admin_email');
 
     if (!isFirebaseConfigured) {
       setAccess({ state: 'out' });
@@ -64,13 +60,7 @@ export default function AdminApp() {
     });
   }, []);
 
-  const loginDirect = () => {
-    localStorage.setItem('pmts_admin_email', 'loncleodiala@gmail.com');
-    setAccess({ state: 'ok', email: 'loncleodiala@gmail.com' });
-  };
-
   const logout = async () => {
-    localStorage.removeItem('pmts_admin_email');
     await signOutAdmin();
     setAccess({ state: 'out' });
   };
@@ -134,12 +124,6 @@ export default function AdminApp() {
               {error && <div className="mt-4"><ErrorBox>{error}</ErrorBox></div>}
               <button onClick={login} className="btn-primary mt-6 w-full">
                 Se connecter avec Google
-              </button>
-              <button
-                onClick={loginDirect}
-                className="btn-secondary mt-3 w-full text-xs text-amber-300 border border-amber-400/40 hover:bg-amber-400/10"
-              >
-                Accès administrateur direct (loncleodiala@gmail.com)
               </button>
             </>
           )}
