@@ -249,10 +249,10 @@ export default function AdminPedagogy({ email }: { email: string }) {
     const mod = nextModules[moduleIdx];
     const newChap: CourseChapter = {
       id: crypto.randomUUID(),
-      title: `Nouveau Chapitre ${mod.module_number}.${mod.chapters.length + 1}`,
+      title: `New chapter ${mod.module_number}.${mod.chapters.length + 1}`,
       duration_minutes: 45,
-      content: 'Rédigez ici le contenu exhaustif de ce chapitre...',
-      key_takeaways: ['Point clé 1', 'Point clé 2'],
+      content: 'Write the full content of this chapter here (in English: students see this text).',
+      key_takeaways: ['Key point 1', 'Key point 2'],
     };
     nextModules[moduleIdx] = {
       ...mod,
@@ -276,20 +276,20 @@ export default function AdminPedagogy({ email }: { email: string }) {
     const newMod: CourseModule = {
       id: crypto.randomUUID(),
       module_number: newModNum,
-      title: `Module ${newModNum} : Nouveau thème d’apprentissage`,
-      description: 'Description pédagogique des compétences développées dans ce module.',
+      title: `Module ${newModNum}: New learning topic`,
+      description: 'Description of the competences developed in this module.',
       duration_hours: 4,
-      objectives: ['Acquérir les notions fondamentales', 'Appliquer les procédures maritimes'],
+      objectives: ['Acquire the fundamental concepts', 'Apply maritime procedures'],
       chapters: [
         {
           id: crypto.randomUUID(),
-          title: `Chapitre ${newModNum}.1 : Notions fondamentales`,
+          title: `Chapter ${newModNum}.1: Fundamental concepts`,
           duration_minutes: 60,
-          content: 'Contenu du cours à rédiger...',
-          key_takeaways: ['Notion importante', 'Règle de sécurité'],
+          content: 'Course content to be written…',
+          key_takeaways: ['Important concept', 'Safety rule'],
         },
       ],
-      summary: `Synthèse des acquis pour le module ${newModNum}.`,
+      summary: `Summary of what was learned in module ${newModNum}.`,
     };
     setContent({
       ...content,
