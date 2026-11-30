@@ -40,7 +40,7 @@ export default function StudentPortalPage() {
   // 1. Chargement de l'autorisation d'accès par le token
   useEffect(() => {
     if (!token) {
-      setError('Jeton d’accès manquant dans l’adresse.');
+      setError('The access code is missing from the link.');
       setLoading(false);
       return;
     }
@@ -49,11 +49,11 @@ export default function StudentPortalPage() {
       try {
         const record = await getStudentAccessByToken(token);
         if (!record) {
-          setError('Ce lien d’accès est invalide ou n’existe pas.');
+          setError('This access link is invalid or does not exist.');
         } else if (record.status === 'revoked') {
-          setError('Cet accès a été révoqué par l’administration.');
+          setError('This access has been revoked by the administration.');
         } else if (record.status === 'expired') {
-          setError('La durée de validité de cet accès a expiré.');
+          setError('This access has expired.');
         } else {
           setAccess(record);
           if (record.assigned_course_ids.length > 0) {
@@ -61,7 +61,7 @@ export default function StudentPortalPage() {
           }
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Erreur lors de la validation de votre accès.');
+        setError(e instanceof Error ? e.message : 'Your access could not be checked. Please try again.');
       }
       setLoading(false);
     })();
@@ -103,7 +103,7 @@ export default function StudentPortalPage() {
         <div className="text-center space-y-3">
           <div className="w-12 h-12 border-4 border-[#1b64b8] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-            Vérification de vos accès de formation sécurisés...
+            Checking your secure training access…
           </p>
         </div>
       </div>
@@ -119,14 +119,14 @@ export default function StudentPortalPage() {
             <Lock className="w-8 h-8" />
           </div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-            Accès non autorisé ou restreint
+            Access denied
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            {error || 'Ce lien d’accès ne permet pas de consulter les formations.'}
+            {error || 'This link does not give access to any course.'}
           </p>
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#08182d] text-xs text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
-            Si vous êtes inscrit à une formation PMTS et que vous pensez qu’il s’agit d’une erreur, veuillez contacter l’administration
-            {SITE.phone ? ' au :' : '.'}
+            If you are enrolled on a PMTS course and believe this is an error, please contact the administration
+            {SITE.phone ? ' on:' : '.'}
             {SITE.phone && (
               <a href={`tel:${SITE.phone.replace(/\s/g, '')}`} className="block text-[#1b64b8] dark:text-sky-400 font-semibold mt-1">
                 {SITE.phone}
@@ -134,7 +134,7 @@ export default function StudentPortalPage() {
             )}
           </div>
           <Link to="/" className="btn-secondary inline-block mt-4 text-xs">
-            Retour à l’accueil
+            Back to home
           </Link>
         </div>
       </div>
@@ -155,10 +155,10 @@ export default function StudentPortalPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-bold uppercase tracking-wider backdrop-blur-sm border border-white/10">
-                <GraduationCap className="w-4 h-4" /> Espace de Formation Certifiante PMTS
+                <GraduationCap className="w-4 h-4" /> PMTS Learning Portal
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                Bienvenue, {access.student_name}
+                Welcome, {access.student_name}
               </h1>
               <div className="flex flex-wrap items-center gap-4 text-xs text-sky-100">
                 <span className="flex items-center gap-1.5">
@@ -166,11 +166,11 @@ export default function StudentPortalPage() {
                 </span>
                 {access.registration_ref && (
                   <span className="flex items-center gap-1.5 bg-black/20 px-2.5 py-0.5 rounded font-mono font-bold text-amber-300">
-                    Dossier : {access.registration_ref}
+                    File: {access.registration_ref}
                   </span>
                 )}
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" /> Accès officiel vérifié
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" /> Verified official access
                 </span>
               </div>
             </div>
@@ -178,13 +178,13 @@ export default function StudentPortalPage() {
             {/* Carte résumé des cours autorisés */}
             <div className="bg-[#08182d]/70 backdrop-blur-md p-4 rounded-2xl border border-white/10 text-center min-w-[200px]">
               <span className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold block">
-                Formations autorisées
+                Courses assigned
               </span>
               <span className="text-3xl font-extrabold text-[#e1b936]">
                 {access.assigned_courses.length}
               </span>
               <span className="text-[11px] text-sky-200 block mt-0.5">
-                au programme de votre cursus
+                in your programme
               </span>
             </div>
           </div>
@@ -193,7 +193,7 @@ export default function StudentPortalPage() {
         {/* ─── SÉLECTION DES FORMATIONS AUTORISÉES ─── */}
         <div>
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-[#1b64b8] dark:text-sky-400" /> Vos formations au programme :
+            <BookOpen className="w-4 h-4 text-[#1b64b8] dark:text-sky-400" /> Your courses:
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -247,7 +247,7 @@ export default function StudentPortalPage() {
         {contentLoading ? (
           <div className="bg-white dark:bg-[#112240] p-12 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
             <div className="w-8 h-8 border-4 border-[#1b64b8] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-            <p className="text-sm text-slate-600 dark:text-slate-300">Chargement des modules du cours...</p>
+            <p className="text-sm text-slate-600 dark:text-slate-300">Loading course modules…</p>
           </div>
         ) : !courseContent ? (
           <div className="bg-white dark:bg-[#112240] p-10 rounded-2xl border border-slate-200 dark:border-slate-800 text-center space-y-3">
@@ -255,10 +255,10 @@ export default function StudentPortalPage() {
               <AlertCircle className="w-6 h-6" />
             </div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Contenu en cours de finalisation
+              Content being finalised
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
-              L’équipe d’instructeurs de PMTS procède aux dernières validations pédagogiques de cette formation. Vous y aurez accès très prochainement.
+              PMTS instructors are completing the final review of this course. It will be available to you very soon.
             </p>
           </div>
         ) : (
@@ -274,14 +274,14 @@ export default function StudentPortalPage() {
                     {courseContent.course_name}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Programme structuré en {courseContent.modules.length} modules · {courseContent.total_calibrated_hours} heures d’enseignement certifiantes
+                    Structured in {courseContent.modules.length} modules · {courseContent.total_calibrated_hours} certified learning hours
                   </p>
                 </div>
 
                 {/* Progression */}
                 <div className="sm:text-right min-w-[180px]">
                   <div className="flex justify-between sm:justify-end gap-3 text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    <span>Progression du cours :</span>
+                    <span>Course progress:</span>
                     <span className="text-[#1b64b8] dark:text-[#e1b936]">{progressPercent}%</span>
                   </div>
                   <div className="w-full bg-slate-100 dark:bg-[#08182d] h-2.5 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700">
@@ -297,7 +297,7 @@ export default function StudentPortalPage() {
               {courseContent.general_objectives.length > 0 && (
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80">
                   <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                    Compétences & Objectifs Opérationnels :
+                    Competences &amp; operational objectives:
                   </h4>
                   <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300">
                     {courseContent.general_objectives.map((obj, i) => (
@@ -360,7 +360,7 @@ export default function StudentPortalPage() {
                       </p>
                     </div>
                     <span className="text-xs font-bold px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-[#1b64b8] dark:text-sky-300 border border-sky-100 dark:border-sky-900 whitespace-nowrap">
-                      {courseContent.modules[activeModuleIdx].duration_hours} heures d’étude
+                      {courseContent.modules[activeModuleIdx].duration_hours} study hours
                     </span>
                   </div>
                 </div>
@@ -390,7 +390,7 @@ export default function StudentPortalPage() {
                           <div className="flex items-center gap-4">
                             <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
                               <Clock className="w-3.5 h-3.5 text-sky-500" />
-                              {chap.duration_minutes} min de lecture
+                              {chap.duration_minutes} min read
                             </span>
 
                             <button
@@ -402,7 +402,7 @@ export default function StudentPortalPage() {
                               }`}
                             >
                               <CheckCircle className="w-4 h-4" />
-                              {isDone ? 'Terminé' : 'Marquer comme lu'}
+                              {isDone ? 'Completed' : 'Mark as read'}
                             </button>
                           </div>
                         </div>
@@ -416,7 +416,7 @@ export default function StudentPortalPage() {
                         {chap.key_takeaways.length > 0 && (
                           <div className="mt-4 p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40">
                             <span className="text-xs font-bold text-amber-900 dark:text-amber-300 uppercase tracking-wider block mb-1.5">
-                              Points Clés & Réf. Réglementaires :
+                              Key points &amp; regulatory references:
                             </span>
                             <ul className="list-disc list-inside space-y-1 text-xs text-slate-800 dark:text-slate-200">
                               {chap.key_takeaways.map((pt, pIdx) => (
@@ -438,7 +438,7 @@ export default function StudentPortalPage() {
                       onClick={() => setActiveModuleIdx((i) => i + 1)}
                       className="inline-flex items-center gap-1 btn-primary text-xs !py-1.5 !px-3 flex-shrink-0"
                     >
-                      Module suivant <ChevronRight className="w-3.5 h-3.5" />
+                      Next module <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
