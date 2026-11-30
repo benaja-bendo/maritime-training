@@ -12,6 +12,7 @@ import AdminRegistrations from '@/pages/admin/AdminRegistrations';
 import AdminMessages from '@/pages/admin/AdminMessages';
 import AdminAudit from '@/pages/admin/AdminAudit';
 import AdminLogo from '@/pages/admin/AdminLogo';
+import AdminPortal from '@/pages/admin/AdminPortal';
 import { ErrorBox } from '@/pages/admin/ui';
 
 type Access =
@@ -28,6 +29,7 @@ const TABS = [
   { to: 'inscriptions', label: 'Inscriptions' },
   { to: 'messages', label: 'Messages' },
   { to: 'logo', label: 'Logo du site' },
+  { to: 'portail-certificats', label: 'Portail certificats' },
   { to: 'journal', label: 'Journal' },
 ];
 
@@ -177,6 +179,7 @@ export default function AdminApp() {
           <Route path="inscriptions" element={<AdminRegistrations email={access.email} />} />
           <Route path="messages" element={<AdminMessages email={access.email} />} />
           <Route path="logo" element={<AdminLogo email={access.email} />} />
+          <Route path="portail-certificats" element={<AdminPortal email={access.email} />} />
           <Route path="journal" element={<AdminAudit />} />
           <Route path="*" element={<Navigate to="certificats" replace />} />
         </Routes>

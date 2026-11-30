@@ -17,6 +17,8 @@ import { getDb } from '@/lib/firebase';
 import { describeChanges as describeCatalogChanges, parseCourses, resetCatalogCache } from '@/lib/catalog';
 import { emptyStudent, missingForPublish, newCertificate } from '@/lib/certificates';
 import { lookupKey, normalizeIdentifier, todayInPanama } from '@/lib/verification';
+import { sanitizePortalStyle } from '@/lib/portal-style';
+import type { PortalStyle } from '@/lib/portal-style';
 import type { VerificationMethod } from '@/lib/verification';
 import type { Course } from '@/types';
 import type {
@@ -348,6 +350,27 @@ export async function saveSiteLogo(logoDataUrl: string, actor: string): Promise<
   });
   batch.set(doc(db, 'site_settings', 'branding'), {
     logo_data_url: logoDataUrl,
+    audit_id: auditRef.id,
+    updated_at: serverTimestamp(),
+  });
+  await batch.commit();
+}
+
+// ---------- Apparence du portail des certificats ----------
+
+export async function saveCertificatePortalStyle(style: PortalStyle, actor: string): Promise<void> {
+  const clean = sanitizePortalStyle(style);
+  const db = getDb();
+  const auditRef = doc(collection(db, 'audit_log'));
+  const batch = writeBatch(db);
+  batch.set(auditRef, {
+    actor,
+    action: 'portail certificats',
+    detail: `apparence : fond ${clean.page_bg}, carte ${clean.card_bg}, bandeau ${clean.header_bg}, accent ${clean.accent}, ${clean.card_style}, logo ${clean.logo_position}${clean.footer_note ? ', note de bas de page' : ''}`,
+    at: serverTimestamp(),
+  });
+  batch.set(doc(db, 'site_settings', 'certificate_portal'), {
+    ...clean,
     audit_id: auditRef.id,
     updated_at: serverTimestamp(),
   });
