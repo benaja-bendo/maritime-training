@@ -6,8 +6,9 @@ import { readableOn } from '@/lib/portal-style';
 import type { PortalStyle } from '@/lib/portal-style';
 
 // Carte de vérification d'un certificat, partagée par la page publique et l'aperçu de l'admin.
-// Le nom de l'école, le titre et le statut sont fixes ; seules les couleurs et la mise en forme
-// viennent des réglages (/admin > Portail certificats).
+// Les couleurs, le style et le logo viennent des réglages (/admin > Portail certificats).
+// Fixe et non modifiable : le titre, le statut et la ligne « Issued by <école> » qui identifie
+// l'émetteur du certificat.
 
 export type CertificateCardState =
   | { kind: 'loading' }
@@ -23,6 +24,9 @@ function formatIssueDate(iso: string): string {
   return `${d} ${month} ${y}`;
 }
 
+const LABEL_SIZE = { sm: 'text-xs', md: 'text-sm', lg: 'text-base' } as const;
+const VALUE_SIZE = { sm: 'text-base', md: 'text-lg', lg: 'text-xl' } as const;
+
 const CARD_CLASS = {
   bordered: 'border-2',
   shadow: 'shadow-lg border',
@@ -35,12 +39,7 @@ export default function CertificateCard({ state, style }: { state: CertificateCa
   const muted = cardText === '#ffffff' ? 'rgba(255,255,255,0.7)' : '#64748b';
   const line = cardText === '#ffffff' ? 'rgba(255,255,255,0.15)' : '#e2e8f0';
   const centred = style.logo_position === 'center';
-
-  const logo = (size: string) => (
-    <span className={`${size} shrink-0 rounded-full bg-white flex items-center justify-center overflow-hidden`}>
-      <LogoMark className="h-[78%]" />
-    </span>
-  );
+  const inHeader = style.logo_position === 'top' || centred;
 
   return (
     <div className="relative">
@@ -57,11 +56,12 @@ export default function CertificateCard({ state, style }: { state: CertificateCa
           className={`px-5 py-4 flex items-center gap-3 ${centred ? 'flex-col text-center' : ''}`}
           style={{ backgroundColor: style.header_bg, color: headerText }}
         >
-          {style.logo_position !== 'watermark' && logo(centred ? 'w-16 h-16' : 'w-12 h-12')}
-          <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-[0.15em] opacity-80">Certificate verification</p>
-            <h1 className="font-bold leading-tight text-[15px] sm:text-base">{SITE.name}</h1>
-          </div>
+          {inHeader && (
+            <span className={`${centred ? 'w-16 h-16' : 'w-12 h-12'} shrink-0 rounded-full bg-white flex items-center justify-center overflow-hidden`}>
+              <LogoMark className="h-[78%]" />
+            </span>
+          )}
+          <h1 className="font-bold leading-tight text-base sm:text-lg">{style.title}</h1>
         </div>
 
         {state.kind === 'loading' && (
@@ -71,39 +71,61 @@ export default function CertificateCard({ state, style }: { state: CertificateCa
         )}
 
         {state.kind === 'found' && (
-          <dl>
-            <div className="px-5 py-4 flex items-center gap-2.5 border-b" style={{ borderColor: line }}>
+          <dl className={style.text_align === 'center' ? 'text-center' : ''}>
+            <div
+              className={`px-5 py-4 flex items-center gap-2.5 border-b ${style.text_align === 'center' ? 'justify-center' : ''}`}
+              style={{ borderColor: line }}
+            >
               <CheckCircle2 className="w-6 h-6 shrink-0" style={{ color: style.accent }} />
-              <span className="font-bold" style={{ color: style.accent }}>Valid certificate</span>
+              <span className="font-bold" style={{ color: style.accent }}>{style.status_text}</span>
             </div>
-            {[
-              ['Participant’s name', state.cert.full_name],
-              ['Passport / ID number', state.cert.id_masked || '—'],
-              ['Certificate number', state.cert.certificate_number],
-              ...(state.cert.course_name ? [['Course', state.cert.course_name]] : []),
-              ['Date of issue', formatIssueDate(state.cert.issued_on)],
-            ].map(([label, value]) => (
-              <div key={label} className="px-5 py-4 border-b last:border-b-0" style={{ borderColor: line }}>
-                <dt className="text-sm" style={{ color: muted }}>{label}</dt>
-                <dd className="mt-1 text-lg font-bold break-words">{value}</dd>
-              </div>
-            ))}
+            {style.row_order
+              .filter((k) => !(style.hidden_rows as string[]).includes(k))
+              .map((k) => {
+                // Les valeurs viennent toujours du certificat enregistré.
+                const value = {
+                  name: state.cert.full_name,
+                  id: state.cert.id_masked || '—',
+                  number: state.cert.certificate_number,
+                  course: state.cert.course_name,
+                  date: formatIssueDate(state.cert.issued_on),
+                }[k];
+                if (!value) return null;
+                const label = {
+                  name: style.label_name,
+                  id: style.label_id,
+                  number: style.label_number,
+                  course: style.label_course,
+                  date: style.label_date,
+                }[k];
+                return (
+                  <div key={k} className="px-5 py-4 border-b" style={{ borderColor: line }}>
+                    <dt className={LABEL_SIZE[style.font_size]} style={{ color: muted }}>{label}</dt>
+                    <dd className={`mt-1 font-bold break-words ${VALUE_SIZE[style.font_size]}`}>{value}</dd>
+                  </div>
+                );
+              })}
           </dl>
         )}
 
         {(state.kind === 'missing' || state.kind === 'error') && (
-          <div className="p-8 text-center">
+          <div className="p-8 text-center border-b" style={{ borderColor: line }}>
             <XCircle className="w-10 h-10 mx-auto text-red-500" />
             <h2 className="mt-3 text-lg font-bold">
               {state.kind === 'missing' ? 'Certificate not found' : 'Verification unavailable'}
             </h2>
             <p className="mt-2 text-sm" style={{ color: muted }}>
               {state.kind === 'missing'
-                ? `This link does not match any valid certificate issued by ${SITE.name}.`
+                ? 'This link does not match any valid certificate.'
                 : 'Please try again in a few minutes.'}
             </p>
           </div>
         )}
+
+        {/* Émetteur : ligne fixe, non modifiable depuis l'admin. */}
+        <p className="px-5 py-3 text-xs text-center font-medium" style={{ color: cardText, opacity: 0.75 }}>
+          Issued by {SITE.name}
+        </p>
       </div>
     </div>
   );

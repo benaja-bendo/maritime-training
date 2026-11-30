@@ -113,14 +113,35 @@ service cloud.firestore {
     match /site_settings/certificate_portal {
       allow get: if true;
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['page_bg', 'card_bg', 'header_bg', 'accent', 'card_style', 'logo_position', 'footer_note', 'audit_id', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['page_bg', 'card_bg', 'header_bg', 'accent', 'card_style', 'logo_position', 'footer_note',
+             'bg_image', 'bg_fit', 'title', 'status_text', 'label_name', 'label_id', 'label_number', 'label_course', 'label_date',
+             'row_order', 'hidden_rows', 'text_align', 'font_size', 'audit_id', 'updated_at'])
         && hexColor(request.resource.data.page_bg)
         && hexColor(request.resource.data.card_bg)
         && hexColor(request.resource.data.header_bg)
         && hexColor(request.resource.data.accent)
         && request.resource.data.card_style in ['bordered', 'shadow', 'rounded']
-        && request.resource.data.logo_position in ['top', 'center', 'watermark']
+        && request.resource.data.logo_position in ['top', 'center', 'watermark', 'none']
         && text(request.resource.data.footer_note, 0, 200)
+        && request.resource.data.bg_image is string
+        && request.resource.data.bg_image.size() <= 350000
+        && (request.resource.data.bg_image == ''
+            || request.resource.data.bg_image.matches('data:image/(png|webp|jpeg);base64,.*'))
+        && request.resource.data.bg_fit in ['cover', 'contain', 'tile']
+        && text(request.resource.data.title, 1, 80)
+        && text(request.resource.data.status_text, 1, 60)
+        && text(request.resource.data.label_name, 1, 60)
+        && text(request.resource.data.label_id, 1, 60)
+        && text(request.resource.data.label_number, 1, 60)
+        && text(request.resource.data.label_course, 1, 60)
+        && text(request.resource.data.label_date, 1, 60)
+        && request.resource.data.row_order is list
+        && request.resource.data.row_order.size() == 5
+        && request.resource.data.row_order.hasAll(['name', 'id', 'number', 'course', 'date'])
+        && request.resource.data.hidden_rows is list
+        && request.resource.data.hidden_rows.hasOnly(['id', 'course', 'date'])
+        && request.resource.data.text_align in ['left', 'center']
+        && request.resource.data.font_size in ['sm', 'md', 'lg']
         && hasAudit(request.resource.data);
       allow list, delete: if false;
     }

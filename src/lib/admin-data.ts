@@ -366,7 +366,7 @@ export async function saveCertificatePortalStyle(style: PortalStyle, actor: stri
   batch.set(auditRef, {
     actor,
     action: 'portail certificats',
-    detail: `apparence : fond ${clean.page_bg}, carte ${clean.card_bg}, bandeau ${clean.header_bg}, accent ${clean.accent}, ${clean.card_style}, logo ${clean.logo_position}${clean.footer_note ? ', note de bas de page' : ''}`,
+    detail: `apparence : fond ${clean.page_bg}, carte ${clean.card_bg}, bandeau ${clean.header_bg}, accent ${clean.accent}, ${clean.card_style}, logo ${clean.logo_position}${clean.footer_note ? ', note de bas de page' : ''}${clean.bg_image ? `, image d’arrière-plan (${clean.bg_fit})` : ''}`,
     at: serverTimestamp(),
   });
   batch.set(doc(db, 'site_settings', 'certificate_portal'), {

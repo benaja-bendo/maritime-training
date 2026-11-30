@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { decodeValue } from '@/lib/catalog';
 
 // Apparence de la page publique d'un certificat (/certificate/<jeton>), réglable dans
-// /admin > Portail certificats. Seule l'apparence se règle : le nom de l'école, le titre
-// « Certificate verification » et le statut « Valid certificate » restent fixes dans le code.
+// /admin > Portail certificats : couleurs, fond, logo, titre, libellés, ordre des lignes.
+// Les valeurs des lignes viennent toujours de la base, jamais d'un texte libre, et la ligne
+// « Issued by <nom de l'école> » est fixe (CertificateCard.tsx) : elle identifie l'émetteur.
 // Document Firestore `site_settings/certificate_portal`, lu par l'API REST une fois par visite.
 
 export type CardStyle = 'bordered' | 'shadow' | 'rounded';
-export type LogoPosition = 'top' | 'center' | 'watermark';
+export type LogoPosition = 'top' | 'center' | 'watermark' | 'none';
+export type BgFit = 'cover' | 'contain' | 'tile';
 
 export interface PortalStyle {
   page_bg: string;
@@ -17,7 +20,30 @@ export interface PortalStyle {
   card_style: CardStyle;
   logo_position: LogoPosition;
   footer_note: string;
+  /** Image d'arrière-plan de la page (data URL JPEG/PNG/WebP), vide = couleur seule. */
+  bg_image: string;
+  bg_fit: BgFit;
+  /** Textes de présentation (les valeurs affichées viennent toujours de la base). */
+  title: string;
+  status_text: string;
+  label_name: string;
+  label_id: string;
+  label_number: string;
+  label_course: string;
+  label_date: string;
+  /** Ordre des lignes, et lignes masquées (le nom et le numéro restent toujours affichés). */
+  row_order: RowKey[];
+  hidden_rows: HideableRow[];
+  text_align: 'left' | 'center';
+  font_size: 'sm' | 'md' | 'lg';
 }
+
+export type RowKey = 'name' | 'id' | 'number' | 'course' | 'date';
+export type HideableRow = 'id' | 'course' | 'date';
+export const ROW_KEYS: RowKey[] = ['name', 'id', 'number', 'course', 'date'];
+const HIDEABLE: HideableRow[] = ['id', 'course', 'date'];
+export const TITLE_MAX = 80;
+export const LABEL_MAX = 60;
 
 export const DEFAULT_PORTAL_STYLE: PortalStyle = {
   page_bg: '#f1f5f9',
@@ -27,10 +53,24 @@ export const DEFAULT_PORTAL_STYLE: PortalStyle = {
   card_style: 'shadow',
   logo_position: 'top',
   footer_note: '',
+  bg_image: '',
+  bg_fit: 'cover',
+  title: 'Certificate verification',
+  status_text: 'Valid certificate',
+  label_name: 'Participant’s name',
+  label_id: 'Passport / ID number',
+  label_number: 'Certificate number',
+  label_course: 'Course',
+  label_date: 'Date of issue',
+  row_order: ['name', 'id', 'number', 'course', 'date'],
+  hidden_rows: [],
+  text_align: 'left',
+  font_size: 'md',
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export const FOOTER_NOTE_MAX = 200;
+export const BG_IMAGE_MAX = 350_000;
 
 /** Valeurs lues ou saisies, ramenées à des valeurs sûres (couleurs hexadécimales, choix connus). */
 export function sanitizePortalStyle(raw: unknown): PortalStyle {
@@ -45,10 +85,51 @@ export function sanitizePortalStyle(raw: unknown): PortalStyle {
     card_style: (['bordered', 'shadow', 'rounded'] as const).includes(o.card_style as CardStyle)
       ? (o.card_style as CardStyle)
       : DEFAULT_PORTAL_STYLE.card_style,
-    logo_position: (['top', 'center', 'watermark'] as const).includes(o.logo_position as LogoPosition)
+    logo_position: (['top', 'center', 'watermark', 'none'] as const).includes(o.logo_position as LogoPosition)
       ? (o.logo_position as LogoPosition)
       : DEFAULT_PORTAL_STYLE.logo_position,
     footer_note: typeof o.footer_note === 'string' ? o.footer_note.replace(/[<>]/g, '').slice(0, FOOTER_NOTE_MAX) : '',
+    bg_image:
+      typeof o.bg_image === 'string' && o.bg_image.length <= BG_IMAGE_MAX && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(o.bg_image)
+        ? o.bg_image
+        : '',
+    bg_fit: (['cover', 'contain', 'tile'] as const).includes(o.bg_fit as BgFit) ? (o.bg_fit as BgFit) : 'cover',
+    title: label('title', TITLE_MAX),
+    status_text: label('status_text', LABEL_MAX),
+    label_name: label('label_name', LABEL_MAX),
+    label_id: label('label_id', LABEL_MAX),
+    label_number: label('label_number', LABEL_MAX),
+    label_course: label('label_course', LABEL_MAX),
+    label_date: label('label_date', LABEL_MAX),
+    row_order:
+      Array.isArray(o.row_order) &&
+      o.row_order.length === ROW_KEYS.length &&
+      ROW_KEYS.every((k) => (o.row_order as unknown[]).includes(k))
+        ? (o.row_order as RowKey[])
+        : [...DEFAULT_PORTAL_STYLE.row_order],
+    hidden_rows: Array.isArray(o.hidden_rows)
+      ? HIDEABLE.filter((k) => (o.hidden_rows as unknown[]).includes(k))
+      : [],
+    text_align: o.text_align === 'center' ? 'center' : 'left',
+    font_size: o.font_size === 'sm' || o.font_size === 'lg' ? o.font_size : 'md',
+  };
+
+  // Texte court sur une ligne, sans balises ; vide -> valeur par défaut.
+  function label(k: 'title' | 'status_text' | 'label_name' | 'label_id' | 'label_number' | 'label_course' | 'label_date', max: number): string {
+    const v = typeof o[k] === 'string' ? (o[k] as string).replace(/[<>\n\r]/g, '').trim().slice(0, max) : '';
+    return v || DEFAULT_PORTAL_STYLE[k];
+  }
+}
+
+/** Fond de la page : couleur, et image éventuelle selon le mode choisi dans l'admin. */
+export function portalBackground(style: PortalStyle): CSSProperties {
+  if (!style.bg_image) return { backgroundColor: style.page_bg };
+  return {
+    backgroundColor: style.page_bg,
+    backgroundImage: `url("${style.bg_image}")`,
+    backgroundRepeat: style.bg_fit === 'tile' ? 'repeat' : 'no-repeat',
+    backgroundSize: style.bg_fit === 'tile' ? 'auto' : style.bg_fit,
+    backgroundPosition: 'center',
   };
 }
 

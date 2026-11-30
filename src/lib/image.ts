@@ -182,6 +182,44 @@ export async function prepareLogo(file: File): Promise<string> {
   throw new PhotoError('Le logo reste trop lourd après réduction. Essayez une image plus simple.');
 }
 
+// Arrière-plan de la page de certificat (admin) : JPEG de 1600 px au plus, ~340 000 caractères au plus.
+const BACKGROUND_MAX_CHARS = 340_000;
+
+export async function prepareBackground(file: File): Promise<string> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+    throw new PhotoError('Format non pris en charge. Utilisez une image JPG, PNG ou WebP.');
+  }
+  if (file.size > MAX_INPUT_BYTES) throw new PhotoError('L’image dépasse 8 Mo.');
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new PhotoError('Cette image n’a pas pu être lue. Essayez un autre fichier.');
+  }
+  try {
+    for (const max of [1600, 1280, 1024, 800]) {
+      const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+      const w = Math.max(1, Math.round(bitmap.width * scale));
+      const h = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) break;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      for (const quality of [0.82, 0.72, 0.62]) {
+        const jpeg = canvas.toDataURL('image/jpeg', quality);
+        if (jpeg.length <= BACKGROUND_MAX_CHARS) return jpeg;
+      }
+    }
+  } finally {
+    bitmap.close();
+  }
+  throw new PhotoError('L’image reste trop lourde après réduction. Essayez une image plus simple.');
+}
+
 export async function prepareCourseImage(file: File): Promise<string> {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
     throw new PhotoError('Unsupported format. Please use a JPG, PNG or WebP image.');

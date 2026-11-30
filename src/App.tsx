@@ -39,6 +39,8 @@ function App() {
               </Suspense>
             }
           />
+          {/* Lien personnel d'un certificat : page seule, hors de la mise en page du site. */}
+          <Route path="/certificate/:token" element={<CertificatePage />} />
           <Route element={<Layout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
@@ -48,7 +50,6 @@ function App() {
             <Route path="/register" element={<RegistrationPage />} />
             {/* Recherche publique retirée (2026-11-30) : chaque certificat a son lien personnel. */}
             <Route path="/verification" element={<Navigate to="/" replace />} />
-            <Route path="/certificate/:token" element={<CertificatePage />} />
             <Route path="/volunteers" element={<VolunteersPage />} />
             <Route path="/learn/:token" element={<StudentPortalPage />} />
             <Route path="/etudiant/:token" element={<StudentPortalPage />} />
