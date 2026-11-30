@@ -36,6 +36,7 @@ export const newCertificate = (course: {
   published_on: '',
   bundle: '',
   link_token: '',
+  link_aliases: [],
   previous_number: '',
 });
 

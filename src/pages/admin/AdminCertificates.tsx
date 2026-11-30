@@ -9,6 +9,7 @@ import {
   certificateLinkUrl,
   emptyStudent,
   generateMissingLinks,
+  needsLinkUpdate,
   listAdminStudents,
   missingForPublish,
   newCertificate,
@@ -392,16 +393,14 @@ export default function AdminCertificates({ email }: { email: string }) {
       'Certificat révoqué : son lien public affiche désormais « Certificate not found ».',
     ).then(() => setRevokeId(null));
 
-  const missingLinks = students.reduce(
-    (n, s) => n + s.certificates.filter((c) => c.status === 'published' && !c.link_token).length,
-    0,
-  );
+  // Dossiers dont un certificat publié n'a pas de lien, ou dont un BST n'a pas encore un lien commun.
+  const missingLinks = students.filter(needsLinkUpdate).length;
   const generateLinks = async () => {
     setBusy(true);
     setError(null);
     try {
       const n = await generateMissingLinks(students, email);
-      setNotice(`${n} lien(s) de certificat créé(s).`);
+      setNotice(`Liens mis à jour pour ${n} personne(s) (un seul lien par BST, anciens liens toujours valides).`);
       setForm(null);
       setSaved(null);
       await refresh();
@@ -514,7 +513,7 @@ export default function AdminCertificates({ email }: { email: string }) {
             className="w-full mb-3 btn-secondary !py-2 !px-3 text-sm disabled:opacity-50"
             title="Crée le lien public des certificats publiés qui n’en ont pas encore"
           >
-            <Link2 className="w-4 h-4" /> Générer les liens manquants ({missingLinks})
+            <Link2 className="w-4 h-4" /> Générer / regrouper les liens ({missingLinks})
           </button>
         )}
         <div className="flex gap-2 mb-3">

@@ -27,6 +27,12 @@ const SAMPLE = {
   id_masked: '••••1234',
   certificate_number: 'PMTS/BST/2026-11-43289',
   course_name: 'Basic Safety Training (BST)',
+  courses: [
+    'Personal Survival Techniques',
+    'Fire Prevention and Fire Fighting',
+    'Elementary First Aid',
+    'Personal Safety and Social Responsibilities',
+  ],
   issued_on: '2026-11-20',
 };
 

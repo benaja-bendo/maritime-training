@@ -78,6 +78,7 @@ function toStudent(id: string, d: Record<string, unknown>): AdminStudent {
         published_on: str(c.published_on),
         bundle: str(c.bundle),
         link_token: str(c.link_token),
+        link_aliases: Array.isArray(c.link_aliases) ? (c.link_aliases as unknown[]).map(str).filter(Boolean) : [],
         previous_number: str(c.previous_number),
       } satisfies AdminCertificate;
     }),
@@ -105,6 +106,36 @@ const newLinkToken = () => {
   }
   return out.join('');
 };
+
+// Certificats publiés regroupés par lien : un BST (modules au même numéro et au même `bundle`)
+// forme un seul groupe ; tout autre certificat est seul dans son groupe.
+function linkGroups(certs: AdminCertificate[]): AdminCertificate[][] {
+  const groups = new Map<string, AdminCertificate[]>();
+  for (const c of certs) {
+    if (c.status !== 'published') continue;
+    const key = c.bundle && c.certificate_number ? `b|${c.bundle}|${c.certificate_number}` : `c|${c.id}`;
+    groups.set(key, [...(groups.get(key) ?? []), c]);
+  }
+  return [...groups.values()];
+}
+
+/** Donne un jeton à chaque groupe publié ; dans un BST, un seul jeton commun (les anciens deviennent des alias). */
+function assignLinkTokens(certs: AdminCertificate[]): void {
+  for (const group of linkGroups(certs)) {
+    const primary = group.find((c) => c.link_token)?.link_token || newLinkToken();
+    for (const c of group) {
+      if (c.link_token && c.link_token !== primary && !c.link_aliases.includes(c.link_token)) {
+        c.link_aliases = [...c.link_aliases, c.link_token];
+      }
+      c.link_token = primary;
+    }
+  }
+}
+
+/** Vrai si le dossier a un certificat publié sans lien, ou un BST dont les modules n'ont pas encore un lien commun. */
+export function needsLinkUpdate(s: AdminStudent): boolean {
+  return linkGroups(s.certificates).some((g) => g.some((c) => !c.link_token || c.link_token !== g[0].link_token));
+}
 
 // Seuls les 4 derniers caractères du numéro de pièce sont publiés (ex. « ••••3780 »).
 export function maskIdentifier(v: string): string {
@@ -197,7 +228,8 @@ export async function saveAdminStudent(
       return { ...c, published_by: actor, published_on: today };
     }
     return c;
-  }).map((c) => (c.status === 'published' && !c.link_token ? { ...c, link_token: newLinkToken() } : c));
+  }).map((c) => ({ ...c, link_aliases: [...(c.link_aliases ?? [])] })); // copies : prev reste intact
+  assignLinkTokens(stamped);
 
   const id = next.id || doc(collection(db, 'admin_students')).id;
   const code = next.student_code.trim() || newStudentCode();
@@ -303,23 +335,36 @@ export async function saveAdminStudent(
 
   // Liens publics par certificat : écrits pour chaque certificat publié, retirés dès qu'un
   // certificat est révoqué, supprimé ou perd son jeton. Numéro de pièce masqué.
+  // BST : les 4 modules (même numéro) partagent un seul lien, qui affiche les 4 formations.
+  // Les anciens jetons propres à un module (link_aliases) restent valides et montrent le groupe.
   const masked = maskIdentifier(ident.passport || ident.national_id);
   const liveTokens = new Set<string>();
-  for (const c of merged.certificates) {
-    if (c.status !== 'published' || !c.link_token) continue;
-    liveTokens.add(c.link_token);
-    batch.set(doc(db, 'certificate_links', c.link_token), {
+  for (const group of linkGroups(merged.certificates)) {
+    const first = group[0];
+    const dates = new Set(group.map((c) => c.completed_on));
+    const isBundle = group.length > 1;
+    const data = {
       full_name,
       id_masked: masked,
-      certificate_number: c.certificate_number,
-      course_name: c.course_name,
-      issued_on: c.completed_on,
+      certificate_number: first.certificate_number,
+      course_name: isBundle ? first.bundle : first.course_name,
+      courses: isBundle
+        ? group.map((c) => (dates.size > 1 ? `${c.course_name} (${c.completed_on})` : c.course_name).slice(0, 120))
+        : [],
+      issued_on: group.map((c) => c.completed_on).sort()[0],
       audit_id: auditRef.id,
       updated_at: serverTimestamp(),
-    });
+    };
+    const tokens = new Set(group.flatMap((c) => [c.link_token, ...c.link_aliases]).filter(Boolean));
+    for (const t of tokens) {
+      liveTokens.add(t);
+      batch.set(doc(db, 'certificate_links', t), data);
+    }
   }
   for (const c of prev?.certificates ?? []) {
-    if (c.link_token && !liveTokens.has(c.link_token)) batch.delete(doc(db, 'certificate_links', c.link_token));
+    for (const t of [c.link_token, ...(c.link_aliases ?? [])]) {
+      if (t && !liveTokens.has(t)) batch.delete(doc(db, 'certificate_links', t));
+    }
   }
   await batch.commit();
   return merged;
@@ -376,14 +421,14 @@ export async function undoRenumbering(students: AdminStudent[], actor: string): 
   return done;
 }
 
-// Crée les liens des certificats publiés avant l'arrivée des liens (un enregistrement par dossier).
+// Crée les liens manquants et regroupe les BST sur un lien commun (un enregistrement par dossier).
+// Les anciens liens d'un module de BST restent valides et affichent les 4 formations.
 export async function generateMissingLinks(students: AdminStudent[], actor: string): Promise<number> {
   let count = 0;
   for (const s of students) {
-    const missing = s.certificates.filter((c) => c.status === 'published' && !c.link_token).length;
-    if (!missing) continue;
+    if (!needsLinkUpdate(s)) continue;
     await saveAdminStudent(s, s, actor, 'liens certificats');
-    count += missing;
+    count += 1;
   }
   return count;
 }

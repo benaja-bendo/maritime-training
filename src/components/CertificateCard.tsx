@@ -132,6 +132,14 @@ export default function CertificateCard({
                   <div key={k} className="px-5 py-4 border-b" style={{ borderColor: line }}>
                     <dt className={LABEL_SIZE[style.font_size]} style={{ color: muted }}>{label}</dt>
                     <dd className={`mt-1 font-bold break-words ${VALUE_SIZE[style.font_size]}`}>{value}</dd>
+                    {/* BST : les formations du groupe, sous un seul numéro. */}
+                    {k === 'course' && state.cert.courses.length > 0 && (
+                      <ul className={`mt-1.5 space-y-0.5 ${LABEL_SIZE[style.font_size]} ${style.text_align === 'center' ? '' : 'list-disc pl-5'}`}>
+                        {state.cert.courses.map((c) => (
+                          <li key={c}>{c}</li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 );
               })}

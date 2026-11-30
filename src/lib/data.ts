@@ -120,6 +120,8 @@ export interface CertificateLinkView {
   id_masked: string;
   certificate_number: string;
   course_name: string;
+  /** BST : les formations du groupe (vide pour un certificat simple). */
+  courses: string[];
   issued_on: string;
 }
 
@@ -139,6 +141,7 @@ export async function getCertificateLink(token: string): Promise<CertificateLink
     id_masked: s(d.id_masked),
     certificate_number: s(d.certificate_number),
     course_name: s(d.course_name),
+    courses: Array.isArray(d.courses) ? (d.courses as unknown[]).map(s).filter(Boolean).slice(0, 10) : [],
     issued_on: s(d.issued_on),
   };
 }
