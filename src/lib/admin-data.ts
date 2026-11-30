@@ -19,6 +19,7 @@ import { emptyStudent, missingForPublish, newCertificate } from '@/lib/certifica
 import type { RenumberChange } from '@/lib/certificates';
 import { lookupKey, normalizeIdentifier, todayInPanama } from '@/lib/verification';
 import { sanitizePortalStyle } from '@/lib/portal-style';
+import { CERTIFICATE_LINK_BASE } from '@/config/site';
 import type { PortalStyle } from '@/lib/portal-style';
 import type { VerificationMethod } from '@/lib/verification';
 import type { Course } from '@/types';
@@ -144,7 +145,9 @@ export function maskIdentifier(v: string): string {
   return '••••' + clean.slice(-4);
 }
 
-export const certificateLinkUrl = (token: string) => `${window.location.origin}/certificate/${token}`;
+export const certificateLinkUrl = (token: string) => `${CERTIFICATE_LINK_BASE}/certificate/${token}`;
+/** Même lien sur le domaine principal (secours tant que verify.p-mts.online n'est pas branché). */
+export const certificateFallbackUrl = (token: string) => `${window.location.origin}/certificate/${token}`;
 
 function describeChanges(prev: AdminStudent | null, next: AdminStudent): string {
   const parts: string[] = [];

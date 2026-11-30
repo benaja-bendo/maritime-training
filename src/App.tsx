@@ -1,4 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import type { ReactNode } from 'react';
+import { CERTIFICATE_HOST, MAIN_SITE_URL } from '@/config/site';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { ThemeProvider } from '@/context/ThemeContext';
 import Layout from '@/components/Layout';
@@ -26,10 +28,21 @@ function RedirectToCourse() {
   return <Navigate to={`/courses/${id}`} replace />;
 }
 
+// Sur verify.p-mts.online, seules les pages de certificat existent : le reste renvoie au site principal.
+function OnCertificateHost({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const leave = window.location.hostname === CERTIFICATE_HOST && !pathname.startsWith('/certificate/');
+  useEffect(() => {
+    if (leave) window.location.replace(MAIN_SITE_URL);
+  }, [leave]);
+  return leave ? null : <>{children}</>;
+}
+
 function App() {
   return (
     <ThemeProvider>
       <BrowserRouter>
+        <OnCertificateHost>
         <Routes>
           <Route
             path="/admin/*"
@@ -61,6 +74,7 @@ function App() {
             <Route path="*" element={<HomePage />} />
           </Route>
         </Routes>
+        </OnCertificateHost>
       </BrowserRouter>
     </ThemeProvider>
   );

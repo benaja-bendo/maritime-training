@@ -6,6 +6,7 @@ import { prepareIdPhoto, PhotoError } from '@/lib/image';
 import { getCountries } from '@/lib/countries';
 import {
   applyRenumbering,
+  certificateFallbackUrl,
   certificateLinkUrl,
   emptyStudent,
   generateMissingLinks,
@@ -974,7 +975,15 @@ export default function AdminCertificates({ email }: { email: string }) {
                           {c.bundle && ` Module de « ${c.bundle} » : les 4 modules partagent le même numéro.`}
                         </p>
                         {c.link_token ? (
-                          <CertificateLink url={certificateLinkUrl(c.link_token)} />
+                          <>
+                            <CertificateLink url={certificateLinkUrl(c.link_token)} />
+                            <p className="-mt-2 mb-3 text-[11px] text-slate-500 break-all">
+                              Même certificat sur le site principal (si verify.p-mts.online n’est pas encore branché) :{' '}
+                              <a href={certificateFallbackUrl(c.link_token)} target="_blank" rel="noopener noreferrer" className="underline">
+                                {certificateFallbackUrl(c.link_token)}
+                              </a>
+                            </p>
+                          </>
                         ) : (
                           <p className="text-xs text-amber-300 mb-2">Lien public créé au prochain enregistrement de la fiche.</p>
                         )}
