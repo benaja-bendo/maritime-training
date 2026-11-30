@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, ImagePlus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import CertificateCard from '@/components/CertificateCard';
+import PortalStage from '@/components/PortalStage';
 import { saveCertificatePortalStyle } from '@/lib/admin-data';
 import { prepareBackground, PhotoError } from '@/lib/image';
 import {
@@ -284,6 +285,7 @@ export default function AdminPortal({ email }: { email: string }) {
                 <option value="cover">Remplir toute la page</option>
                 <option value="contain">Image entière, centrée</option>
                 <option value="tile">Répétée en mosaïque</option>
+                <option value="natural">Taille réelle de l’image (tableau posé dessus)</option>
               </select>
             </Lbl>
           )}
@@ -322,16 +324,21 @@ export default function AdminPortal({ email }: { email: string }) {
 
       <div>
         <p className="text-xs text-slate-400 mb-2">Aperçu (données fictives)</p>
-        <div className="p-6 rounded-sm min-h-[32rem] flex items-center" style={portalBackground(draft)}>
-          <div className="w-full">
-          <CertificateCard state={{ kind: 'found', cert: SAMPLE }} style={draft} />
-          {draft.footer_note && (
-            <p className="mt-4 text-center text-sm whitespace-pre-line" style={{ color: readableOn(draft.page_bg) }}>
-              {draft.footer_note}
-            </p>
-          )}
-          </div>
+        <div className="p-6 rounded-sm min-h-[32rem] flex items-center justify-center overflow-hidden" style={portalBackground(draft)}>
+          <PortalStage style={draft}>
+            <CertificateCard state={{ kind: 'found', cert: SAMPLE }} style={draft} />
+            {draft.footer_note && (
+              <p className="mt-4 text-center text-sm whitespace-pre-line" style={{ color: readableOn(draft.page_bg) }}>
+                {draft.footer_note}
+              </p>
+            )}
+          </PortalStage>
         </div>
+        {draft.bg_image && draft.bg_fit === 'natural' && (
+          <p className="mt-2 text-xs text-slate-500">
+            L’aperçu est réduit à la largeur de cette colonne ; sur la vraie page, l’image s’affiche à sa taille réelle.
+          </p>
+        )}
       </div>
     </div>
   );

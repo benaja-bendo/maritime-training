@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import CertificateCard from '@/components/CertificateCard';
+import PortalStage from '@/components/PortalStage';
 import type { CertificateCardState } from '@/components/CertificateCard';
 import { getCertificateLink } from '@/lib/data';
 import { portalBackground, readableOn, usePortalStyle } from '@/lib/portal-style';
@@ -41,14 +42,14 @@ export default function CertificatePage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-10" style={portalBackground(style)}>
-      <div className="w-full max-w-xl">
+      <PortalStage style={style}>
         <CertificateCard state={state} style={style} />
         {style.footer_note && (
           <p className="mt-4 text-center text-sm whitespace-pre-line" style={{ color: readableOn(style.page_bg) }}>
             {style.footer_note}
           </p>
         )}
-      </div>
+      </PortalStage>
     </div>
   );
 }

@@ -197,6 +197,8 @@ export async function prepareBackground(file: File): Promise<string> {
     throw new PhotoError('Cette image n’a pas pu être lue. Essayez un autre fichier.');
   }
   try {
+    // On garde d'abord les dimensions d'origine (mode « taille réelle ») en baissant la qualité ;
+    // l'image n'est réduite qu'en dernier recours, ou si elle dépasse 1600 px.
     for (const max of [1600, 1280, 1024, 800]) {
       const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
       const w = Math.max(1, Math.round(bitmap.width * scale));
@@ -209,7 +211,7 @@ export async function prepareBackground(file: File): Promise<string> {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, w, h);
       ctx.drawImage(bitmap, 0, 0, w, h);
-      for (const quality of [0.82, 0.72, 0.62]) {
+      for (const quality of [0.85, 0.75, 0.65, 0.55, 0.45]) {
         const jpeg = canvas.toDataURL('image/jpeg', quality);
         if (jpeg.length <= BACKGROUND_MAX_CHARS) return jpeg;
       }

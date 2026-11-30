@@ -10,7 +10,7 @@ import { decodeValue } from '@/lib/catalog';
 
 export type CardStyle = 'bordered' | 'shadow' | 'rounded' | 'plain';
 export type LogoPosition = 'top' | 'center' | 'watermark' | 'none';
-export type BgFit = 'cover' | 'contain' | 'tile';
+export type BgFit = 'cover' | 'contain' | 'tile' | 'natural';
 
 export interface PortalStyle {
   page_bg: string;
@@ -104,7 +104,7 @@ export function sanitizePortalStyle(raw: unknown): PortalStyle {
       typeof o.bg_image === 'string' && o.bg_image.length <= BG_IMAGE_MAX && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(o.bg_image)
         ? o.bg_image
         : '',
-    bg_fit: (['cover', 'contain', 'tile'] as const).includes(o.bg_fit as BgFit) ? (o.bg_fit as BgFit) : 'cover',
+    bg_fit: (['cover', 'contain', 'tile', 'natural'] as const).includes(o.bg_fit as BgFit) ? (o.bg_fit as BgFit) : 'cover',
     title: label('title', TITLE_MAX),
     status_text: label('status_text', LABEL_MAX),
     label_name: label('label_name', LABEL_MAX),
@@ -142,7 +142,8 @@ export function sanitizePortalStyle(raw: unknown): PortalStyle {
 
 /** Fond de la page : couleur, et image éventuelle selon le mode choisi dans l'admin. */
 export function portalBackground(style: PortalStyle): CSSProperties {
-  if (!style.bg_image) return { backgroundColor: style.page_bg };
+  // « natural » : l'image est posée telle quelle sous le tableau (voir PortalStage), pas en fond.
+  if (!style.bg_image || style.bg_fit === 'natural') return { backgroundColor: style.page_bg };
   return {
     backgroundColor: style.page_bg,
     backgroundImage: `url("${style.bg_image}")`,

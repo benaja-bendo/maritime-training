@@ -134,7 +134,7 @@ service cloud.firestore {
         && request.resource.data.bg_image.size() <= 350000
         && (request.resource.data.bg_image == ''
             || request.resource.data.bg_image.matches('data:image/(png|webp|jpeg);base64,.*'))
-        && request.resource.data.bg_fit in ['cover', 'contain', 'tile']
+        && request.resource.data.bg_fit in ['cover', 'contain', 'tile', 'natural']
         && text(request.resource.data.title, 1, 80)
         && text(request.resource.data.status_text, 1, 60)
         && text(request.resource.data.label_name, 1, 60)
