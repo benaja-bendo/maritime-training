@@ -243,7 +243,6 @@ export default function AdminPortal({ email }: { email: string }) {
             <option value="bordered">Bordure</option>
             <option value="rounded">Coins arrondis</option>
             <option value="plain">Sans bordure ni ombre</option>
-            <option value="lines">Tableau à lignes (bordures fines, sans bandeau)</option>
           </select>
         </Lbl>
 

@@ -1,4 +1,4 @@
-import { Check, CheckCircle2, Loader2, XCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import LogoMark from '@/components/LogoMark';
 import { SITE } from '@/config/site';
 import type { CertificateLinkView } from '@/lib/data';
@@ -32,7 +32,6 @@ const CARD_CLASS = {
   shadow: 'shadow-lg border',
   rounded: 'rounded-2xl shadow-lg border overflow-hidden',
   plain: '',
-  lines: 'border',
 } as const;
 
 const TEXT_SHADOW = '0 1px 3px rgba(0,0,0,0.55)';
@@ -51,12 +50,7 @@ export default function CertificateCard({
   const headerText = forced ?? readableOn(style.header_bg);
   const cardText = forced ?? readableOn(style.card_bg);
   const muted = cardText === '#ffffff' ? 'rgba(255,255,255,0.7)' : '#64748b';
-  // Style « Tableau à lignes » : bordures fines grises, lignes compactes, sans bandeau de titre.
-  const lines = style.card_style === 'lines';
-  const line = lines
-    ? cardText === '#ffffff' ? 'rgba(255,255,255,0.45)' : '#9ca3af'
-    : cardText === '#ffffff' ? 'rgba(255,255,255,0.15)' : '#e2e8f0';
-  const pad = lines ? 'px-3 py-2' : 'px-5 py-4';
+  const line = cardText === '#ffffff' ? 'rgba(255,255,255,0.15)' : '#e2e8f0';
   const centred = style.logo_position === 'center';
   const inHeader = style.logo_position === 'top' || centred;
 
@@ -98,7 +92,7 @@ export default function CertificateCard({
           textShadow: style.text_shadow ? TEXT_SHADOW : undefined,
         }}
       >
-        {part === 'all' && !lines && header}
+        {part === 'all' && header}
 
         {state.kind === 'loading' && (
           <div className="p-10 flex justify-center" style={{ color: muted }}>
@@ -109,15 +103,11 @@ export default function CertificateCard({
         {state.kind === 'found' && (
           <dl className={style.text_align === 'center' ? 'text-center' : ''}>
             <div
-              className={`${pad} flex items-center gap-2.5 border-b ${style.text_align === 'center' ? 'justify-center' : ''}`}
+              className={`px-5 py-4 flex items-center gap-2.5 border-b ${style.text_align === 'center' ? 'justify-center' : ''}`}
               style={{ borderColor: line }}
             >
-              {lines ? (
-                <Check className="w-5 h-5 shrink-0" strokeWidth={3} style={{ color: style.accent }} />
-              ) : (
-                <CheckCircle2 className="w-6 h-6 shrink-0" style={{ color: style.accent }} />
-              )}
-              <span className="font-bold" style={{ color: lines ? undefined : style.accent }}>{style.status_text}</span>
+              <CheckCircle2 className="w-6 h-6 shrink-0" style={{ color: style.accent }} />
+              <span className="font-bold" style={{ color: style.accent }}>{style.status_text}</span>
             </div>
             {style.row_order
               .filter((k) => !(style.hidden_rows as string[]).includes(k))
@@ -139,9 +129,9 @@ export default function CertificateCard({
                   date: style.label_date,
                 }[k];
                 return (
-                  <div key={k} className={`${pad} border-b ${lines ? 'last:border-b-0' : ''}`} style={{ borderColor: line }}>
+                  <div key={k} className="px-5 py-4 border-b" style={{ borderColor: line }}>
                     <dt className={LABEL_SIZE[style.font_size]} style={{ color: muted }}>{label}</dt>
-                    <dd className={`${lines ? 'mt-0.5' : 'mt-1'} font-bold break-words ${VALUE_SIZE[style.font_size]}`}>{value}</dd>
+                    <dd className={`mt-1 font-bold break-words ${VALUE_SIZE[style.font_size]}`}>{value}</dd>
                     {/* BST : les formations du groupe, sous un seul numéro. */}
                     {k === 'course' && state.cert.courses.length > 0 && (
                       <ul className={`mt-1.5 space-y-0.5 ${LABEL_SIZE[style.font_size]} ${style.text_align === 'center' ? '' : 'list-disc pl-5'}`}>
@@ -170,21 +160,11 @@ export default function CertificateCard({
           </div>
         )}
 
-        {/* Émetteur : ligne fixe, non modifiable depuis l'admin (sous le tableau en style « lignes »). */}
-        {!lines && (
-          <p className="px-5 py-3 text-xs text-center font-medium" style={{ color: cardText, opacity: 0.75 }}>
-            Issued by {SITE.name}
-          </p>
-        )}
-      </div>
-      {lines && (
-        <p
-          className="mt-2 text-xs text-center font-medium"
-          style={{ color: cardText, opacity: 0.8, textShadow: style.text_shadow ? TEXT_SHADOW : undefined }}
-        >
+        {/* Émetteur : ligne fixe, non modifiable depuis l'admin. */}
+        <p className="px-5 py-3 text-xs text-center font-medium" style={{ color: cardText, opacity: 0.75 }}>
           Issued by {SITE.name}
         </p>
-      )}
+      </div>
     </div>
   );
 }
