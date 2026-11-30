@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import CertificateCard from '@/components/CertificateCard';
 import PortalStage from '@/components/PortalStage';
 import type { CertificateCardState } from '@/components/CertificateCard';
 import { getCertificateLink } from '@/lib/data';
-import { portalBackground, readableOn, usePortalStyle } from '@/lib/portal-style';
+import { usePortalStyle } from '@/lib/portal-style';
 
 // Page publique d'un certificat, ouverte depuis le lien personnel créé à la publication.
 // Page seule (hors de la mise en page du site : ni menu, ni pied de page, ni bouton d'appel).
@@ -40,16 +39,5 @@ export default function CertificatePage() {
   // Tant que l'apparence n'est pas lue : page blanche (évite d'afficher puis changer les couleurs).
   if (!ready) return <div className="min-h-screen bg-white" />;
 
-  return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10" style={portalBackground(style)}>
-      <PortalStage style={style}>
-        <CertificateCard state={state} style={style} />
-        {style.footer_note && (
-          <p className="mt-4 text-center text-sm whitespace-pre-line" style={{ color: readableOn(style.page_bg) }}>
-            {style.footer_note}
-          </p>
-        )}
-      </PortalStage>
-    </div>
-  );
+  return <PortalStage style={style} state={state} className="min-h-screen px-4 py-10" />;
 }

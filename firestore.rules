@@ -110,13 +110,44 @@ service cloud.firestore {
     function hexColor(v) {
       return v is string && v.matches('#[0-9a-f]{6}');
     }
+    function percentNum(v) {
+      return (v is int || v is float) && v >= 0 && v <= 100;
+    }
+    function validPos(p) {
+      return p == null
+        || (p is map && p.keys().hasOnly(['x', 'y']) && p.keys().hasAll(['x', 'y']) && percentNum(p.x) && percentNum(p.y));
+    }
+    function validBlock(b) {
+      return b is map
+        && b.keys().hasOnly(['id', 'text', 'x', 'y', 'size', 'color', 'bold', 'align'])
+        && b.keys().hasAll(['id', 'text', 'x', 'y', 'size', 'color', 'bold', 'align'])
+        && text(b.id, 1, 40)
+        && text(b.text, 1, 120)
+        && percentNum(b.x) && percentNum(b.y)
+        && b.size in ['sm', 'md', 'lg', 'xl']
+        && hexColor(b.color)
+        && b.bold is bool
+        && b.align in ['left', 'center', 'right'];
+    }
+    function validBlocks(l) {
+      return l is list && l.size() <= 6
+        && (l.size() < 1 || validBlock(l[0]))
+        && (l.size() < 2 || validBlock(l[1]))
+        && (l.size() < 3 || validBlock(l[2]))
+        && (l.size() < 4 || validBlock(l[3]))
+        && (l.size() < 5 || validBlock(l[4]))
+        && (l.size() < 6 || validBlock(l[5]));
+    }
     match /site_settings/certificate_portal {
       allow get: if true;
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(['page_bg', 'card_bg', 'header_bg', 'accent', 'card_style', 'logo_position', 'footer_note',
              'bg_image', 'bg_fit', 'title', 'status_text', 'label_name', 'label_id', 'label_number', 'label_course', 'label_date',
              'row_order', 'hidden_rows', 'text_align', 'font_size', 'card_opacity', 'header_opacity', 'text_color', 'text_shadow',
-             'audit_id', 'updated_at'])
+             'text_blocks', 'header_pos', 'card_pos', 'audit_id', 'updated_at'])
+        && validBlocks(request.resource.data.get('text_blocks', []))
+        && validPos(request.resource.data.get('header_pos', null))
+        && validPos(request.resource.data.get('card_pos', null))
         && hexColor(request.resource.data.page_bg)
         && hexColor(request.resource.data.card_bg)
         && hexColor(request.resource.data.header_bg)

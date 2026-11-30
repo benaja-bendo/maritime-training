@@ -43,6 +43,67 @@ export interface PortalStyle {
   text_color: 'auto' | 'dark' | 'light';
   /** Ombre portée sous le texte, pour rester lisible sur une image. */
   text_shadow: boolean;
+  /** Zones de texte libres posées sur l'arrière-plan (6 au plus), positions en % de la zone. */
+  text_blocks: TextBlock[];
+  /** Position libre du bandeau du titre et du tableau (centre, en % de la zone) ; null = empilés au centre. */
+  header_pos: Pos | null;
+  card_pos: Pos | null;
+}
+
+export interface Pos {
+  x: number;
+  y: number;
+}
+
+/** Position gardée dans la zone visible. */
+export const clampPos = (x: number, y: number): Pos => ({
+  x: Math.round(Math.min(95, Math.max(5, x)) * 10) / 10,
+  y: Math.round(Math.min(95, Math.max(5, y)) * 10) / 10,
+});
+
+function sanitizePos(v: unknown): Pos | null {
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.x !== 'number' || typeof o.y !== 'number' || !Number.isFinite(o.x) || !Number.isFinite(o.y)) return null;
+  return clampPos(o.x, o.y);
+}
+
+export interface TextBlock {
+  id: string;
+  text: string;
+  x: number;
+  y: number;
+  size: 'sm' | 'md' | 'lg' | 'xl';
+  color: string;
+  bold: boolean;
+  align: 'left' | 'center' | 'right';
+}
+
+export const TEXT_BLOCK_MAX = 6;
+export const TEXT_BLOCK_CHARS = 120;
+
+const pct = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(100, Math.max(0, v)) * 10) / 10 : 50);
+
+function sanitizeBlocks(raw: unknown): TextBlock[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(0, TEXT_BLOCK_MAX)
+    .map((b): TextBlock | null => {
+      const o = (b && typeof b === 'object' ? b : {}) as Record<string, unknown>;
+      const text = typeof o.text === 'string' ? o.text.replace(/[<>]/g, '').slice(0, TEXT_BLOCK_CHARS) : '';
+      if (!text.trim()) return null;
+      return {
+        id: typeof o.id === 'string' && /^[A-Za-z0-9-]{1,40}$/.test(o.id) ? o.id : crypto.randomUUID(),
+        text,
+        x: pct(o.x),
+        y: pct(o.y),
+        size: o.size === 'sm' || o.size === 'lg' || o.size === 'xl' ? o.size : 'md',
+        color: typeof o.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(o.color) ? o.color.toLowerCase() : '#1e293b',
+        bold: o.bold === true,
+        align: o.align === 'left' || o.align === 'right' ? o.align : 'center',
+      };
+    })
+    .filter((b): b is TextBlock => b !== null);
 }
 
 export type RowKey = 'name' | 'id' | 'number' | 'course' | 'date';
@@ -77,6 +138,9 @@ export const DEFAULT_PORTAL_STYLE: PortalStyle = {
   header_opacity: 100,
   text_color: 'auto',
   text_shadow: false,
+  text_blocks: [],
+  header_pos: null,
+  card_pos: null,
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -127,6 +191,9 @@ export function sanitizePortalStyle(raw: unknown): PortalStyle {
     header_opacity: percent(o.header_opacity),
     text_color: o.text_color === 'dark' || o.text_color === 'light' ? o.text_color : 'auto',
     text_shadow: o.text_shadow === true,
+    text_blocks: sanitizeBlocks(o.text_blocks),
+    header_pos: sanitizePos(o.header_pos),
+    card_pos: sanitizePos(o.card_pos),
   };
 
   function percent(v: unknown): number {

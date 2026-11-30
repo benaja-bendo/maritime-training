@@ -36,7 +36,16 @@ const CARD_CLASS = {
 
 const TEXT_SHADOW = '0 1px 3px rgba(0,0,0,0.55)';
 
-export default function CertificateCard({ state, style }: { state: CertificateCardState; style: PortalStyle }) {
+export default function CertificateCard({
+  state,
+  style,
+  part = 'all',
+}: {
+  state: CertificateCardState;
+  style: PortalStyle;
+  /** 'header' : bandeau du titre seul ; 'body' : tableau seul (avec la ligne « Issued by ») ; 'all' : les deux. */
+  part?: 'all' | 'header' | 'body';
+}) {
   const forced = style.text_color === 'dark' ? '#1e293b' : style.text_color === 'light' ? '#ffffff' : null;
   const headerText = forced ?? readableOn(style.header_bg);
   const cardText = forced ?? readableOn(style.card_bg);
@@ -44,6 +53,28 @@ export default function CertificateCard({ state, style }: { state: CertificateCa
   const line = cardText === '#ffffff' ? 'rgba(255,255,255,0.15)' : '#e2e8f0';
   const centred = style.logo_position === 'center';
   const inHeader = style.logo_position === 'top' || centred;
+
+  const header = (
+    <div
+      className={`px-5 py-4 flex items-center gap-3 ${centred ? 'flex-col text-center' : ''}`}
+      style={{
+        backgroundColor: withOpacity(style.header_bg, style.header_opacity),
+        color: headerText,
+        textShadow: style.text_shadow ? TEXT_SHADOW : undefined,
+      }}
+    >
+      {inHeader && (
+        <span className={`${centred ? 'w-16 h-16' : 'w-12 h-12'} shrink-0 rounded-full bg-white flex items-center justify-center overflow-hidden`}>
+          <LogoMark className="h-[78%]" />
+        </span>
+      )}
+      <h1 className="font-bold leading-tight text-base sm:text-lg">{style.title}</h1>
+    </div>
+  );
+
+  if (part === 'header') {
+    return <div className={CARD_CLASS[style.card_style]} style={{ borderColor: line }}>{header}</div>;
+  }
 
   return (
     <div className="relative">
@@ -61,17 +92,7 @@ export default function CertificateCard({ state, style }: { state: CertificateCa
           textShadow: style.text_shadow ? TEXT_SHADOW : undefined,
         }}
       >
-        <div
-          className={`px-5 py-4 flex items-center gap-3 ${centred ? 'flex-col text-center' : ''}`}
-          style={{ backgroundColor: withOpacity(style.header_bg, style.header_opacity), color: headerText }}
-        >
-          {inHeader && (
-            <span className={`${centred ? 'w-16 h-16' : 'w-12 h-12'} shrink-0 rounded-full bg-white flex items-center justify-center overflow-hidden`}>
-              <LogoMark className="h-[78%]" />
-            </span>
-          )}
-          <h1 className="font-bold leading-tight text-base sm:text-lg">{style.title}</h1>
-        </div>
+        {part === 'all' && header}
 
         {state.kind === 'loading' && (
           <div className="p-10 flex justify-center" style={{ color: muted }}>

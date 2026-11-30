@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, ImagePlus, RotateCcw, Save, Trash2 } from 'lucide-react';
-import CertificateCard from '@/components/CertificateCard';
 import PortalStage from '@/components/PortalStage';
 import { saveCertificatePortalStyle } from '@/lib/admin-data';
 import { prepareBackground, PhotoError } from '@/lib/image';
@@ -8,14 +7,15 @@ import {
   DEFAULT_PORTAL_STYLE,
   FOOTER_NOTE_MAX,
   LABEL_MAX,
+  TEXT_BLOCK_CHARS,
+  TEXT_BLOCK_MAX,
   TITLE_MAX,
-  portalBackground,
   publishPortalStyle,
   readableOn,
   sanitizePortalStyle,
   usePortalStyle,
 } from '@/lib/portal-style';
-import type { BgFit, CardStyle, HideableRow, LogoPosition, PortalStyle, RowKey } from '@/lib/portal-style';
+import type { BgFit, CardStyle, HideableRow, LogoPosition, PortalStyle, RowKey, TextBlock } from '@/lib/portal-style';
 import { ErrorBox, Lbl, NoticeBox } from '@/pages/admin/ui';
 import { inputCls } from '@/pages/admin/ui-helpers';
 
@@ -100,6 +100,37 @@ export default function AdminPortal({ email }: { email: string }) {
     } catch (e) {
       setError(e instanceof PhotoError ? e.message : 'Cette image n’a pas pu être préparée.');
     }
+  };
+
+  // ---- Zones de texte libres ----
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = draft.text_blocks.find((b) => b.id === selectedId) ?? null;
+  const addBlock = (x: number, y: number) => {
+    if (draft.text_blocks.length >= TEXT_BLOCK_MAX) {
+      setError(`${TEXT_BLOCK_MAX} textes au maximum.`);
+      return;
+    }
+    const block: TextBlock = {
+      id: crypto.randomUUID(),
+      text: 'New text',
+      x,
+      y,
+      size: 'md',
+      color: readableOn(draft.page_bg) === '#ffffff' ? '#ffffff' : '#1e293b',
+      bold: false,
+      align: 'center',
+    };
+    setDraft((d) => ({ ...d, text_blocks: [...d.text_blocks, block] }));
+    setSelectedId(block.id);
+    setNotice(null);
+  };
+  const patchBlock = (id: string, patch: Partial<TextBlock>) => {
+    setDraft((d) => ({ ...d, text_blocks: d.text_blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
+    setNotice(null);
+  };
+  const removeBlock = (id: string) => {
+    setDraft((d) => ({ ...d, text_blocks: d.text_blocks.filter((b) => b.id !== id) }));
+    setSelectedId(null);
   };
 
   const changed = JSON.stringify(draft) !== JSON.stringify(saved);
@@ -322,22 +353,93 @@ export default function AdminPortal({ email }: { email: string }) {
         </div>
       </div>
 
-      <div>
-        <p className="text-xs text-slate-400 mb-2">Aperçu (données fictives)</p>
-        <div className="p-6 rounded-sm min-h-[32rem] flex items-center justify-center overflow-hidden" style={portalBackground(draft)}>
-          <PortalStage style={draft}>
-            <CertificateCard state={{ kind: 'found', cert: SAMPLE }} style={draft} />
-            {draft.footer_note && (
-              <p className="mt-4 text-center text-sm whitespace-pre-line" style={{ color: readableOn(draft.page_bg) }}>
-                {draft.footer_note}
-              </p>
-            )}
-          </PortalStage>
+      <div className="lg:sticky lg:top-4 space-y-3">
+        <p className="text-xs text-slate-400">
+          Aperçu (données fictives). <strong className="text-slate-200">Cliquez sur l’arrière-plan</strong> pour ajouter un
+          texte ({draft.text_blocks.length}/{TEXT_BLOCK_MAX}), <strong className="text-slate-200">glissez</strong> un texte, le
+          bandeau ou le tableau pour le déplacer.
+        </p>
+        <div className="rounded-sm overflow-hidden" style={{ backgroundColor: draft.page_bg }}>
+          <PortalStage
+            style={draft}
+            state={{ kind: 'found', cert: SAMPLE }}
+            className="min-h-[34rem] p-4"
+            editing={{
+              selectedId,
+              onAdd: addBlock,
+              onSelect: setSelectedId,
+              onMove: (id, x, y) => patchBlock(id, { x, y }),
+              onMovePart: (part, pos) => {
+                setDraft((d) => ({
+                  ...d,
+                  header_pos: part === 'header' ? pos : d.header_pos ?? { x: 50, y: 18 },
+                  card_pos: part === 'card' ? pos : d.card_pos ?? { x: 50, y: 58 },
+                }));
+                setNotice(null);
+              },
+            }}
+          />
         </div>
         {draft.bg_image && draft.bg_fit === 'natural' && (
-          <p className="mt-2 text-xs text-slate-500">
-            L’aperçu est réduit à la largeur de cette colonne ; sur la vraie page, l’image s’affiche à sa taille réelle.
+          <p className="text-xs text-slate-500">
+            L’aperçu est réduit à la largeur de cette colonne ; sur la vraie page, l’image s’affiche à sa taille réelle
+            (les positions restent les mêmes, en proportion de l’image).
           </p>
+        )}
+        {(draft.header_pos || draft.card_pos) && (
+          <button
+            onClick={() => setDraft((d) => ({ ...d, header_pos: null, card_pos: null }))}
+            className="btn-secondary !py-1.5 !px-3 text-xs"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> Remettre le bandeau et le tableau au centre
+          </button>
+        )}
+
+        {selected && (
+          <div className="card p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold text-white">Texte sélectionné</span>
+              <button onClick={() => removeBlock(selected.id)} className="text-xs text-red-300 hover:underline inline-flex items-center gap-1">
+                <Trash2 className="w-3.5 h-3.5" /> Supprimer
+              </button>
+            </div>
+            <textarea
+              className={inputCls}
+              rows={2}
+              maxLength={TEXT_BLOCK_CHARS}
+              value={selected.text}
+              onChange={(e) => patchBlock(selected.id, { text: e.target.value })}
+            />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+              <Lbl label="Taille">
+                <select className={inputCls} value={selected.size} onChange={(e) => patchBlock(selected.id, { size: e.target.value as TextBlock['size'] })}>
+                  <option value="sm">Petite</option>
+                  <option value="md">Normale</option>
+                  <option value="lg">Grande</option>
+                  <option value="xl">Très grande</option>
+                </select>
+              </Lbl>
+              <Lbl label="Alignement">
+                <select className={inputCls} value={selected.align} onChange={(e) => patchBlock(selected.id, { align: e.target.value as TextBlock['align'] })}>
+                  <option value="left">Gauche</option>
+                  <option value="center">Centré</option>
+                  <option value="right">Droite</option>
+                </select>
+              </Lbl>
+              <Lbl label="Couleur">
+                <input
+                  type="color"
+                  value={selected.color}
+                  onChange={(e) => patchBlock(selected.id, { color: e.target.value })}
+                  className="h-10 w-12 rounded border border-[#385371] bg-transparent cursor-pointer"
+                />
+              </Lbl>
+              <label className="flex items-center gap-2 text-sm text-slate-300 pb-2">
+                <input type="checkbox" checked={selected.bold} onChange={(e) => patchBlock(selected.id, { bold: e.target.checked })} /> Gras
+              </label>
+            </div>
+            <p className="text-xs text-slate-500">Écrivez en anglais. Un texte vide est retiré à l’enregistrement.</p>
+          </div>
         )}
       </div>
     </div>
