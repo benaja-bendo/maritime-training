@@ -8,7 +8,7 @@ import { decodeValue } from '@/lib/catalog';
 // « Issued by <nom de l'école> » est fixe (CertificateCard.tsx) : elle identifie l'émetteur.
 // Document Firestore `site_settings/certificate_portal`, lu par l'API REST une fois par visite.
 
-export type CardStyle = 'bordered' | 'shadow' | 'rounded' | 'plain';
+export type CardStyle = 'bordered' | 'shadow' | 'rounded' | 'plain' | 'lines';
 export type LogoPosition = 'top' | 'center' | 'watermark' | 'none';
 export type BgFit = 'cover' | 'contain' | 'tile' | 'natural';
 
@@ -157,7 +157,7 @@ export function sanitizePortalStyle(raw: unknown): PortalStyle {
     card_bg: color('card_bg'),
     header_bg: color('header_bg'),
     accent: color('accent'),
-    card_style: (['bordered', 'shadow', 'rounded', 'plain'] as const).includes(o.card_style as CardStyle)
+    card_style: (['bordered', 'shadow', 'rounded', 'plain', 'lines'] as const).includes(o.card_style as CardStyle)
       ? (o.card_style as CardStyle)
       : DEFAULT_PORTAL_STYLE.card_style,
     logo_position: (['top', 'center', 'watermark', 'none'] as const).includes(o.logo_position as LogoPosition)

@@ -152,7 +152,7 @@ service cloud.firestore {
         && hexColor(request.resource.data.card_bg)
         && hexColor(request.resource.data.header_bg)
         && hexColor(request.resource.data.accent)
-        && request.resource.data.card_style in ['bordered', 'shadow', 'rounded', 'plain']
+        && request.resource.data.card_style in ['bordered', 'shadow', 'rounded', 'plain', 'lines']
         && request.resource.data.card_opacity is int
         && request.resource.data.card_opacity >= 0 && request.resource.data.card_opacity <= 100
         && request.resource.data.header_opacity is int
