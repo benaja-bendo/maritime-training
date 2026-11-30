@@ -597,7 +597,19 @@ export default function AdminCertificates({ email }: { email: string }) {
         ) : (
           <>
             <div className="card p-5 sm:p-6 space-y-5">
-              <h2 className="font-semibold text-white">{saved ? form.full_name || 'Fiche' : 'Nouvelle fiche'}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold text-white">{saved ? form.full_name || 'Fiche' : 'Nouvelle fiche'}</h2>
+                {saved && planRenumbering([saved]).length > 0 && (
+                  <button
+                    disabled={busy}
+                    onClick={() => setRenumberPlan(planRenumbering(students).filter((ch) => ch.studentId === saved.id))}
+                    className="btn-secondary !py-1.5 !px-3 text-xs disabled:opacity-50"
+                    title="Passer les numéros de cette personne au format PMTS/<sigle>/<AAAA>-<MM>-<numéro>"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> Mettre ses numéros au nouveau format
+                  </button>
+                )}
+              </div>
 
               <div className="flex flex-col sm:flex-row gap-5 items-start">
                 {/* Zone photo */}
