@@ -2,7 +2,7 @@ import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import LogoMark from '@/components/LogoMark';
 import { SITE } from '@/config/site';
 import type { CertificateLinkView } from '@/lib/data';
-import { readableOn } from '@/lib/portal-style';
+import { readableOn, withOpacity } from '@/lib/portal-style';
 import type { PortalStyle } from '@/lib/portal-style';
 
 // Carte de vérification d'un certificat, partagée par la page publique et l'aperçu de l'admin.
@@ -31,11 +31,15 @@ const CARD_CLASS = {
   bordered: 'border-2',
   shadow: 'shadow-lg border',
   rounded: 'rounded-2xl shadow-lg border overflow-hidden',
+  plain: '',
 } as const;
 
+const TEXT_SHADOW = '0 1px 3px rgba(0,0,0,0.55)';
+
 export default function CertificateCard({ state, style }: { state: CertificateCardState; style: PortalStyle }) {
-  const headerText = readableOn(style.header_bg);
-  const cardText = readableOn(style.card_bg);
+  const forced = style.text_color === 'dark' ? '#1e293b' : style.text_color === 'light' ? '#ffffff' : null;
+  const headerText = forced ?? readableOn(style.header_bg);
+  const cardText = forced ?? readableOn(style.card_bg);
   const muted = cardText === '#ffffff' ? 'rgba(255,255,255,0.7)' : '#64748b';
   const line = cardText === '#ffffff' ? 'rgba(255,255,255,0.15)' : '#e2e8f0';
   const centred = style.logo_position === 'center';
@@ -50,11 +54,16 @@ export default function CertificateCard({ state, style }: { state: CertificateCa
       )}
       <div
         className={`relative ${CARD_CLASS[style.card_style]}`}
-        style={{ backgroundColor: style.card_bg, borderColor: line, color: cardText }}
+        style={{
+          backgroundColor: withOpacity(style.card_bg, style.card_opacity),
+          borderColor: line,
+          color: cardText,
+          textShadow: style.text_shadow ? TEXT_SHADOW : undefined,
+        }}
       >
         <div
           className={`px-5 py-4 flex items-center gap-3 ${centred ? 'flex-col text-center' : ''}`}
-          style={{ backgroundColor: style.header_bg, color: headerText }}
+          style={{ backgroundColor: withOpacity(style.header_bg, style.header_opacity), color: headerText }}
         >
           {inHeader && (
             <span className={`${centred ? 'w-16 h-16' : 'w-12 h-12'} shrink-0 rounded-full bg-white flex items-center justify-center overflow-hidden`}>

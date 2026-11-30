@@ -8,7 +8,7 @@ import { decodeValue } from '@/lib/catalog';
 // « Issued by <nom de l'école> » est fixe (CertificateCard.tsx) : elle identifie l'émetteur.
 // Document Firestore `site_settings/certificate_portal`, lu par l'API REST une fois par visite.
 
-export type CardStyle = 'bordered' | 'shadow' | 'rounded';
+export type CardStyle = 'bordered' | 'shadow' | 'rounded' | 'plain';
 export type LogoPosition = 'top' | 'center' | 'watermark' | 'none';
 export type BgFit = 'cover' | 'contain' | 'tile';
 
@@ -36,6 +36,13 @@ export interface PortalStyle {
   hidden_rows: HideableRow[];
   text_align: 'left' | 'center';
   font_size: 'sm' | 'md' | 'lg';
+  /** Opacité du tableau et du bandeau, en % (0 = transparent, 100 = plein). */
+  card_opacity: number;
+  header_opacity: number;
+  /** Couleur du texte du tableau : auto (selon le fond de la carte), foncé ou clair. */
+  text_color: 'auto' | 'dark' | 'light';
+  /** Ombre portée sous le texte, pour rester lisible sur une image. */
+  text_shadow: boolean;
 }
 
 export type RowKey = 'name' | 'id' | 'number' | 'course' | 'date';
@@ -66,6 +73,10 @@ export const DEFAULT_PORTAL_STYLE: PortalStyle = {
   hidden_rows: [],
   text_align: 'left',
   font_size: 'md',
+  card_opacity: 100,
+  header_opacity: 100,
+  text_color: 'auto',
+  text_shadow: false,
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -82,7 +93,7 @@ export function sanitizePortalStyle(raw: unknown): PortalStyle {
     card_bg: color('card_bg'),
     header_bg: color('header_bg'),
     accent: color('accent'),
-    card_style: (['bordered', 'shadow', 'rounded'] as const).includes(o.card_style as CardStyle)
+    card_style: (['bordered', 'shadow', 'rounded', 'plain'] as const).includes(o.card_style as CardStyle)
       ? (o.card_style as CardStyle)
       : DEFAULT_PORTAL_STYLE.card_style,
     logo_position: (['top', 'center', 'watermark', 'none'] as const).includes(o.logo_position as LogoPosition)
@@ -112,7 +123,15 @@ export function sanitizePortalStyle(raw: unknown): PortalStyle {
       : [],
     text_align: o.text_align === 'center' ? 'center' : 'left',
     font_size: o.font_size === 'sm' || o.font_size === 'lg' ? o.font_size : 'md',
+    card_opacity: percent(o.card_opacity),
+    header_opacity: percent(o.header_opacity),
+    text_color: o.text_color === 'dark' || o.text_color === 'light' ? o.text_color : 'auto',
+    text_shadow: o.text_shadow === true,
   };
+
+  function percent(v: unknown): number {
+    return typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : 100;
+  }
 
   // Texte court sur une ligne, sans balises ; vide -> valeur par défaut.
   function label(k: 'title' | 'status_text' | 'label_name' | 'label_id' | 'label_number' | 'label_course' | 'label_date', max: number): string {
@@ -131,6 +150,12 @@ export function portalBackground(style: PortalStyle): CSSProperties {
     backgroundSize: style.bg_fit === 'tile' ? 'auto' : style.bg_fit,
     backgroundPosition: 'center',
   };
+}
+
+/** Couleur #rrggbb avec une opacité en % -> rgba(). */
+export function withOpacity(hex: string, percent: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${percent / 100})`;
 }
 
 /** Texte lisible (sombre ou clair) sur une couleur de fond donnée. */

@@ -204,8 +204,49 @@ export default function AdminPortal({ email }: { email: string }) {
             <option value="shadow">Ombre</option>
             <option value="bordered">Bordure</option>
             <option value="rounded">Coins arrondis</option>
+            <option value="plain">Sans bordure ni ombre</option>
           </select>
         </Lbl>
+
+        <div className="space-y-3">
+          <span className="block text-sm text-slate-300">Transparence (pour laisser voir l’arrière-plan)</span>
+          {([
+            ['card_opacity', 'Tableau'],
+            ['header_opacity', 'Bandeau du titre'],
+          ] as const).map(([k, label]) => (
+            <label key={k} className="flex items-center gap-3 text-sm text-slate-300">
+              <span className="w-32 shrink-0">{label}</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={draft[k]}
+                onChange={(e) => set(k, Number(e.target.value))}
+                className="flex-1 accent-[#e1b936]"
+              />
+              <span className="w-24 text-right text-xs text-slate-400">
+                {draft[k] === 0 ? 'transparent' : draft[k] === 100 ? 'plein' : `${draft[k]} %`}
+              </span>
+            </label>
+          ))}
+          <div className="grid grid-cols-2 gap-4">
+            <Lbl label="Couleur du texte">
+              <select className={inputCls} value={draft.text_color} onChange={(e) => set('text_color', e.target.value as PortalStyle['text_color'])}>
+                <option value="auto">Automatique</option>
+                <option value="dark">Foncé</option>
+                <option value="light">Blanc</option>
+              </select>
+            </Lbl>
+            <label className="flex items-center gap-2 text-sm text-slate-300 mt-6">
+              <input type="checkbox" checked={draft.text_shadow} onChange={(e) => set('text_shadow', e.target.checked)} />
+              Ombre sous le texte (lisibilité)
+            </label>
+          </div>
+          <p className="text-xs text-slate-500">
+            Avec un tableau transparent, choisissez « Foncé » ou « Blanc » selon votre image, et vérifiez dans l’aperçu que tout reste lisible.
+          </p>
+        </div>
 
         <Lbl label="Logo">
           <select className={inputCls} value={draft.logo_position} onChange={(e) => set('logo_position', e.target.value as LogoPosition)}>
