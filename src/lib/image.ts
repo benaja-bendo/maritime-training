@@ -182,6 +182,30 @@ export async function prepareLogo(file: File): Promise<string> {
   throw new PhotoError('Le logo reste trop lourd après réduction. Essayez une image plus simple.');
 }
 
+// Icône de l'onglet (admin) : image carrée (recadrée au centre), PNG 64 x 64, transparence conservée.
+export async function prepareFavicon(file: File): Promise<string> {
+  if (!/^image\/(jpeg|png|webp|svg\+xml)$/.test(file.type)) {
+    throw new PhotoError('Format non pris en charge. Utilisez une image PNG, JPG, WebP ou SVG.');
+  }
+  if (file.size > MAX_INPUT_BYTES) throw new PhotoError('L’image dépasse 8 Mo.');
+  const src = await loadLogoSource(file);
+  try {
+    const side = Math.min(src.w, src.h);
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new PhotoError('Cette image n’a pas pu être préparée.');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src.img, (src.w - side) / 2, (src.h - side) / 2, side, side, 0, 0, 64, 64);
+    const png = canvas.toDataURL('image/png');
+    if (png.length > 20_000) throw new PhotoError('L’icône reste trop lourde. Essayez une image plus simple.');
+    return png;
+  } finally {
+    src.close();
+  }
+}
+
 // Arrière-plan de la page de certificat (admin) : JPEG de 1600 px au plus, ~340 000 caractères au plus.
 const BACKGROUND_MAX_CHARS = 340_000;
 

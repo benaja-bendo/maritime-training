@@ -446,11 +446,30 @@ export async function saveSiteLogo(logoDataUrl: string, actor: string): Promise<
     detail: logoDataUrl ? `nouveau logo (${Math.round(logoDataUrl.length / 1024)} Ko)` : 'retour au logo d’origine',
     at: serverTimestamp(),
   });
-  batch.set(doc(db, 'site_settings', 'branding'), {
-    logo_data_url: logoDataUrl,
-    audit_id: auditRef.id,
-    updated_at: serverTimestamp(),
+  batch.set(
+    doc(db, 'site_settings', 'branding'),
+    { logo_data_url: logoDataUrl, audit_id: auditRef.id, updated_at: serverTimestamp() },
+    { merge: true }, // garde l'icône d'onglet
+  );
+  await batch.commit();
+}
+
+/** Enregistre l'icône de l'onglet (PNG 64 x 64 en data URL) ; chaîne vide = icône d'origine. */
+export async function saveSiteFavicon(faviconDataUrl: string, actor: string): Promise<void> {
+  const db = getDb();
+  const auditRef = doc(collection(db, 'audit_log'));
+  const batch = writeBatch(db);
+  batch.set(auditRef, {
+    actor,
+    action: 'icône d’onglet',
+    detail: faviconDataUrl ? 'nouvelle icône d’onglet' : 'retour à l’icône d’origine',
+    at: serverTimestamp(),
   });
+  batch.set(
+    doc(db, 'site_settings', 'branding'),
+    { favicon_data_url: faviconDataUrl, audit_id: auditRef.id, updated_at: serverTimestamp() },
+    { merge: true }, // garde le logo
+  );
   await batch.commit();
 }
 

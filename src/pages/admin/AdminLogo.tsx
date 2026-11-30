@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { RotateCcw, Save, Upload } from 'lucide-react';
-import { saveSiteLogo } from '@/lib/admin-data';
-import { DEFAULT_LOGO, publishLogo, useLogoUrl } from '@/lib/branding';
-import { prepareLogo, PhotoError } from '@/lib/image';
+import { saveSiteFavicon, saveSiteLogo } from '@/lib/admin-data';
+import { DEFAULT_LOGO, publishFavicon, publishLogo, useLogoUrl } from '@/lib/branding';
+import { prepareFavicon, prepareLogo, PhotoError } from '@/lib/image';
 import { ErrorBox, NoticeBox } from '@/pages/admin/ui';
 
 // Logo du site : remplacé partout (en-tête, pied de page, admin, page de certificat).
@@ -104,9 +104,94 @@ export default function AdminLogo({ email }: { email: string }) {
         </div>
 
         <p className="text-xs text-slate-500">
-          L’icône de l’onglet du navigateur et l’image affichée quand on partage le lien du site ne changent pas :
-          demandez-le si vous voulez aussi les remplacer.
+          L’image affichée quand on partage le lien du site (WhatsApp, Facebook…) ne change pas : demandez-le si
+          vous voulez aussi la remplacer.
         </p>
+      </div>
+
+      <FaviconCard email={email} />
+    </div>
+  );
+}
+
+// Icône de l'onglet du navigateur (favicon).
+function FaviconCard({ email }: { email: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    setNotice(null);
+    try {
+      setDraft(await prepareFavicon(file));
+    } catch (e) {
+      setError(e instanceof PhotoError ? e.message : 'Cette image n’a pas pu être préparée.');
+    }
+  };
+
+  const save = async (value: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await saveSiteFavicon(value, email);
+      publishFavicon(value);
+      setDraft(null);
+      setNotice(
+        value
+          ? 'Nouvelle icône enregistrée. Certains navigateurs gardent l’ancienne quelques heures en mémoire.'
+          : 'L’icône d’origine est rétablie.',
+      );
+    } catch {
+      setError('Enregistrement impossible. Vérifiez votre connexion et réessayez.');
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="card p-6 space-y-4">
+      <div>
+        <h2 className="font-semibold text-white">Icône de l’onglet (favicon)</h2>
+        <p className="mt-1 text-sm text-slate-400">
+          La petite image affichée dans l’onglet du navigateur. Choisissez une image carrée et simple (elle est
+          affichée en tout petit) ; elle est recadrée au centre et réduite automatiquement. Sans icône choisie, le
+          logo du site est utilisé.
+        </p>
+      </div>
+      {error && <ErrorBox>{error}</ErrorBox>}
+      {notice && <NoticeBox>{notice}</NoticeBox>}
+      {draft && (
+        <div className="flex items-center gap-4">
+          <img src={draft} alt="Aperçu de l’icône" className="w-16 h-16 rounded-sm bg-white p-1" />
+          <img src={draft} alt="" className="w-4 h-4" />
+          <span className="text-xs text-amber-300">Aperçu (grande taille et taille réelle) : pas encore enregistrée.</span>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <label className="btn-secondary !py-2 !px-4 text-sm cursor-pointer">
+          <Upload className="w-4 h-4" /> Choisir une image
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+            className="hidden"
+            onChange={(e) => {
+              pick(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+        </label>
+        <button disabled={busy || !draft} onClick={() => draft && save(draft)} className="btn-primary !py-2 !px-4 text-sm disabled:opacity-50">
+          <Save className="w-4 h-4" /> Enregistrer
+        </button>
+        <button
+          disabled={busy}
+          onClick={() => window.confirm('Revenir à l’icône d’origine ?') && save('')}
+          className="btn-secondary !py-2 !px-4 text-sm"
+        >
+          <RotateCcw className="w-4 h-4" /> Icône d’origine
+        </button>
       </div>
     </div>
   );

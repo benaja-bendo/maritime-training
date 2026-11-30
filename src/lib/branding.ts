@@ -44,16 +44,62 @@ async function fetchLogo(): Promise<string | null> {
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
     const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-    if (res.status === 404) return DEFAULT_LOGO;
+    if (res.status === 404) {
+      applyFavicon('', DEFAULT_LOGO);
+      return DEFAULT_LOGO;
+    }
     if (!res.ok) return null;
     const body = (await res.json()) as { fields?: Record<string, unknown> };
     const v = decodeValue(body.fields?.logo_data_url);
-    return isLogo(v) ? v : DEFAULT_LOGO;
+    const logo = isLogo(v) ? v : DEFAULT_LOGO;
+    const fav = decodeValue(body.fields?.favicon_data_url);
+    applyFavicon(isFavicon(fav) ? fav : '', logo);
+    return logo;
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+// ---------- Icône de l'onglet (favicon) ----------
+// Choisie dans /admin > Logo du site ; à défaut le logo choisi, à défaut les fichiers d'origine
+// (favicon.ico, icon-*.png). Les moteurs de recherche gardent parfois l'icône d'origine en cache.
+const FAVICON_KEY = 'pmts_favicon_v1';
+const isFavicon = (v: unknown): v is string => typeof v === 'string' && /^data:image\/png;base64,/.test(v);
+const ORIGINAL_ICONS = new Map<HTMLLinkElement, string>();
+
+function applyFavicon(favicon: string, logo: string) {
+  if (typeof document === 'undefined') return;
+  const icon = favicon || (logo !== DEFAULT_LOGO ? logo : '');
+  try {
+    if (favicon) localStorage.setItem(FAVICON_KEY, favicon);
+    else localStorage.removeItem(FAVICON_KEY);
+  } catch {
+    // sans conséquence
+  }
+  for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]')) {
+    if (!ORIGINAL_ICONS.has(link)) ORIGINAL_ICONS.set(link, link.href);
+    link.href = icon || ORIGINAL_ICONS.get(link) || link.href;
+  }
+}
+
+/** À appeler au démarrage : applique tout de suite l'icône gardée en mémoire, puis lit la base. */
+export function initBranding() {
+  try {
+    const saved = localStorage.getItem(FAVICON_KEY);
+    if (isFavicon(saved)) applyFavicon(saved, DEFAULT_LOGO);
+  } catch {
+    // sans conséquence
+  }
+  pending ??= fetchLogo().then((remote) => {
+    if (remote) setCurrent(remote);
+  });
+}
+
+/** À appeler par l'administration après l'enregistrement d'une icône d'onglet (vide = retour à l'original). */
+export function publishFavicon(favicon: string) {
+  applyFavicon(isFavicon(favicon) ? favicon : '', current);
 }
 
 let current = typeof window === 'undefined' ? DEFAULT_LOGO : cached();
