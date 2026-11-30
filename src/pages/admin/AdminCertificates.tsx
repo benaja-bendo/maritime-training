@@ -5,6 +5,7 @@ import { COURSES } from '@/data/courses';
 import { prepareIdPhoto, PhotoError } from '@/lib/image';
 import { getCountries } from '@/lib/countries';
 import {
+  applyRenumbering,
   certificateLinkUrl,
   emptyStudent,
   generateMissingLinks,
@@ -12,7 +13,10 @@ import {
   missingForPublish,
   newCertificate,
   saveAdminStudent,
+  undoRenumbering,
 } from '@/lib/admin-data';
+import { courseSigle, planRenumbering } from '@/lib/certificates';
+import type { RenumberChange } from '@/lib/certificates';
 import { mergeParsed, parseCertificateCsv } from '@/lib/csv-import';
 import type { CsvReport } from '@/lib/csv-import';
 import { normalizeIdentifier, todayInPanama } from '@/lib/verification';
@@ -48,22 +52,6 @@ const MONTHS = [
   { value: '12', label: '12 - Décembre' },
 ] as const;
 
-// Sigle d'une formation pour le numéro de certificat : le sigle entre parenthèses s'il existe
-// (« Basic Safety Training (BST) » -> BST), sinon les initiales des mots significatifs.
-const SIGLE_SKIP = new Set(['AND', 'OF', 'THE', 'FOR', 'IN', 'TO', 'WITH', 'ON', 'A', 'AN', 'ONLINE', 'PERSON', 'LEVEL']);
-function courseSigle(name: string): string {
-  const paren = [...name.matchAll(/\(([A-Z0-9][A-Z0-9-]{1,9})\)/g)].map((m) => m[1].replace(/-/g, ''));
-  if (paren.length) return paren[paren.length - 1];
-  const words = name
-    .split(/\s+[–-]\s+/)[0] // sans « – Online » / « – In person »
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .split(/[^A-Za-z0-9]+/)
-    .filter((w) => w && !SIGLE_SKIP.has(w.toUpperCase()));
-  // Un sigle déjà écrit en capitales (ISM, H2S, NEBOSH) est gardé entier, sinon l'initiale.
-  const sigle = words.map((w) => (w.length > 1 && w === w.toUpperCase() ? w : w[0].toUpperCase())).join('');
-  return (sigle || 'CRS').slice(0, 8);
-}
 
 // Format : PMTS/<sigle de la formation>/<année>-<mois>-<numéro> (numéro unique, croissant).
 function getNextCertificateNumber(
@@ -423,10 +411,102 @@ export default function AdminCertificates({ email }: { email: string }) {
     setBusy(false);
   };
 
+  // ---- Passage des numéros existants au nouveau format ----
+  const [renumberPlan, setRenumberPlan] = useState<RenumberChange[] | null>(null);
+  const toConvert = useMemo(() => planRenumbering(students).length, [students]);
+  const renumbered = students.reduce((n, s) => n + s.certificates.filter((c) => c.previous_number && c.status !== 'revoked').length, 0);
+  const runRenumber = async () => {
+    if (!renumberPlan) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const n = await applyRenumbering(renumberPlan, students, email);
+      setNotice(`${n} numéro(s) passé(s) au nouveau format. Les liens et QR codes existants restent valables.`);
+      setRenumberPlan(null);
+      setForm(null);
+      setSaved(null);
+      await refresh();
+    } catch (e) {
+      setError(errMsg(e));
+      await refresh();
+    }
+    setBusy(false);
+  };
+  const runUndo = async () => {
+    if (!window.confirm(`Remettre les anciens numéros sur ${renumbered} certificat(s) ?`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const n = await undoRenumbering(students, email);
+      setNotice(`${n} certificat(s) remis à leur ancien numéro.`);
+      setForm(null);
+      setSaved(null);
+      await refresh();
+    } catch (e) {
+      setError(errMsg(e));
+    }
+    setBusy(false);
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      {renumberPlan && (
+        <div className="lg:col-span-3 card p-5 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-semibold text-white">Nouveau format des numéros : {renumberPlan.length} changement(s)</h2>
+            <button onClick={() => setRenumberPlan(null)} className="btn-secondary !py-1.5 !px-2.5 text-xs"><X className="w-4 h-4" /></button>
+          </div>
+          <p className="text-sm text-slate-400">
+            Les anciens numéros au format PMTS-AAAA-MM-N gardent leur année, leur mois et leur numéro d’ordre ; les
+            autres reçoivent un nouveau numéro à la suite. Les liens (et QR codes déjà imprimés) ne changent pas.
+            Attention : les certificats déjà imprimés portent l’ancien numéro.
+          </p>
+          <div className="max-h-80 overflow-y-auto border border-[#294769]">
+            <table className="w-full text-sm">
+              <thead className="text-left text-slate-400 bg-[#0b1b30] sticky top-0">
+                <tr><th className="p-2">Personne</th><th className="p-2">Formation</th><th className="p-2">Ancien</th><th className="p-2">Nouveau</th></tr>
+              </thead>
+              <tbody>
+                {renumberPlan.map((ch) => (
+                  <tr key={ch.certIds.join()} className="border-t border-[#294769] text-slate-200">
+                    <td className="p-2">{ch.studentName}</td>
+                    <td className="p-2">{ch.course}{ch.certIds.length > 1 ? ` (${ch.certIds.length} modules)` : ''}</td>
+                    <td className="p-2 font-mono text-slate-400">{ch.from || '—'}</td>
+                    <td className="p-2 font-mono text-emerald-300">{ch.to}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex gap-3">
+            <button disabled={busy} onClick={runRenumber} className="btn-primary !py-2 !px-4 text-sm disabled:opacity-50">
+              <Save className="w-4 h-4" /> Confirmer le changement
+            </button>
+            <button onClick={() => setRenumberPlan(null)} className="btn-secondary !py-2 !px-4 text-sm">Annuler</button>
+          </div>
+        </div>
+      )}
       {/* Liste */}
       <aside className="card p-4">
+        {toConvert > 0 && (
+          <button
+            disabled={busy}
+            onClick={() => setRenumberPlan(planRenumbering(students))}
+            className="w-full mb-3 btn-secondary !py-2 !px-3 text-sm disabled:opacity-50"
+            title="Passer les numéros déjà enregistrés au format PMTS/<sigle>/<AAAA>-<MM>-<numéro>"
+          >
+            <Sparkles className="w-4 h-4" /> Mettre tous les numéros au nouveau format ({toConvert})
+          </button>
+        )}
+        {renumbered > 0 && (
+          <button
+            disabled={busy}
+            onClick={runUndo}
+            className="w-full mb-3 text-xs text-slate-400 hover:text-white hover:underline disabled:opacity-50"
+          >
+            Annuler la renumérotation ({renumbered})
+          </button>
+        )}
         {missingLinks > 0 && (
           <button
             disabled={busy}

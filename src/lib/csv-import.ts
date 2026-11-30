@@ -356,6 +356,7 @@ export function mergeParsed(
           ...fields,
           status: 'draft',
           link_token: '',
+          previous_number: '',
           revoked_reason: '',
           published_by: '',
           published_on: '',

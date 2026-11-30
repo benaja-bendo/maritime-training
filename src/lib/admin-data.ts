@@ -16,6 +16,7 @@ import { COURSES } from '@/data/courses';
 import { getDb } from '@/lib/firebase';
 import { describeChanges as describeCatalogChanges, parseCourses, resetCatalogCache } from '@/lib/catalog';
 import { emptyStudent, missingForPublish, newCertificate } from '@/lib/certificates';
+import type { RenumberChange } from '@/lib/certificates';
 import { lookupKey, normalizeIdentifier, todayInPanama } from '@/lib/verification';
 import { sanitizePortalStyle } from '@/lib/portal-style';
 import type { PortalStyle } from '@/lib/portal-style';
@@ -77,6 +78,7 @@ function toStudent(id: string, d: Record<string, unknown>): AdminStudent {
         published_on: str(c.published_on),
         bundle: str(c.bundle),
         link_token: str(c.link_token),
+        previous_number: str(c.previous_number),
       } satisfies AdminCertificate;
     }),
   };
@@ -321,6 +323,57 @@ export async function saveAdminStudent(
   }
   await batch.commit();
   return merged;
+}
+
+// Passage des numéros existants au nouveau format (plan calculé par planRenumbering).
+// Un enregistrement par dossier, journalisé ; l'ancien numéro est gardé dans previous_number.
+// Les jetons des liens ne changent pas : les QR codes déjà imprimés restent valables.
+export async function applyRenumbering(
+  changes: RenumberChange[],
+  students: AdminStudent[],
+  actor: string,
+): Promise<number> {
+  const byStudent = new Map<string, Map<string, RenumberChange>>();
+  for (const ch of changes) {
+    const m = byStudent.get(ch.studentId) ?? new Map<string, RenumberChange>();
+    for (const id of ch.certIds) m.set(id, ch);
+    byStudent.set(ch.studentId, m);
+  }
+  let done = 0;
+  for (const s of students) {
+    const m = byStudent.get(s.id);
+    if (!m) continue;
+    const next: AdminStudent = {
+      ...s,
+      certificates: s.certificates.map((c) => {
+        const ch = m.get(c.id);
+        return ch ? { ...c, previous_number: c.certificate_number, certificate_number: ch.to } : c;
+      }),
+    };
+    await saveAdminStudent(next, s, actor, 'renumérotation');
+    done += new Set(m.values()).size;
+  }
+  return done;
+}
+
+/** Remet les anciens numéros (previous_number) sur les certificats renumérotés. */
+export async function undoRenumbering(students: AdminStudent[], actor: string): Promise<number> {
+  let done = 0;
+  for (const s of students) {
+    const touched = s.certificates.filter((c) => c.previous_number && c.status !== 'revoked');
+    if (!touched.length) continue;
+    const next: AdminStudent = {
+      ...s,
+      certificates: s.certificates.map((c) =>
+        c.previous_number && c.status !== 'revoked'
+          ? { ...c, certificate_number: c.previous_number, previous_number: '' }
+          : c,
+      ),
+    };
+    await saveAdminStudent(next, s, actor, 'annulation renumérotation');
+    done += touched.length;
+  }
+  return done;
 }
 
 // Crée les liens des certificats publiés avant l'arrivée des liens (un enregistrement par dossier).
