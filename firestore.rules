@@ -104,6 +104,20 @@ service cloud.firestore {
       allow list, update: if false;
     }
 
+    // Logo du site (/admin > Logo du site) : lu par tout le monde, écrit par le personnel.
+    match /site_settings/{id} {
+      allow get: if id == 'branding';
+      allow create, update: if isAdmin()
+        && id == 'branding'
+        && request.resource.data.keys().hasOnly(['logo_data_url', 'audit_id', 'updated_at'])
+        && request.resource.data.logo_data_url is string
+        && request.resource.data.logo_data_url.size() <= 300000
+        && (request.resource.data.logo_data_url == ''
+            || request.resource.data.logo_data_url.matches('data:image/(png|webp|jpeg);base64,.*'))
+        && hasAudit(request.resource.data);
+      allow list, delete: if false;
+    }
+
     // Dossier public : uniquement les certificats publiés ou révoqués (voir admin_students).
     // Lien public d'un certificat publié (/certificate/<jeton>) : lecture d'un document précis
     // seulement (jeton aléatoire de 24 caractères), jamais de liste. Numéro de pièce masqué.

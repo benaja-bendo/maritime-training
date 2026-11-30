@@ -125,6 +125,63 @@ export async function prepareIdDocument(file: File): Promise<string> {
 // visite du site) : d'où des images légères, ~45 Ko au plus.
 const COURSE_MAX_CHARS = 60_000;
 
+// Logo du site (admin) : PNG, JPG, WebP ou SVG, réduit à 512 px au plus, transparence conservée
+// (PNG, sinon WebP), 200 000 caractères au plus (document Firestore lu à chaque visite).
+const LOGO_MAX_CHARS = 200_000;
+
+async function loadLogoSource(file: File): Promise<{ img: CanvasImageSource; w: number; h: number; close: () => void }> {
+  if (file.type === 'image/svg+xml') {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const w = img.naturalWidth || 512;
+      const h = img.naturalHeight || 512;
+      return { img, w, h, close: () => URL.revokeObjectURL(url) };
+    } catch {
+      URL.revokeObjectURL(url);
+      throw new PhotoError('Ce fichier SVG n’a pas pu être lu. Essayez un PNG.');
+    }
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    return { img: bitmap, w: bitmap.width, h: bitmap.height, close: () => bitmap.close() };
+  } catch {
+    throw new PhotoError('Cette image n’a pas pu être lue. Essayez un autre fichier.');
+  }
+}
+
+export async function prepareLogo(file: File): Promise<string> {
+  if (!/^image\/(jpeg|png|webp|svg\+xml)$/.test(file.type)) {
+    throw new PhotoError('Format non pris en charge. Utilisez une image PNG, JPG, WebP ou SVG.');
+  }
+  if (file.size > MAX_INPUT_BYTES) throw new PhotoError('L’image dépasse 8 Mo.');
+  const src = await loadLogoSource(file);
+  try {
+    for (const max of [512, 384, 256]) {
+      const scale = Math.min(1, max / Math.max(src.w, src.h));
+      const w = Math.max(1, Math.round(src.w * scale));
+      const h = Math.max(1, Math.round(src.h * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) break;
+      ctx.drawImage(src.img, 0, 0, w, h);
+      const png = canvas.toDataURL('image/png');
+      if (png.length <= LOGO_MAX_CHARS) return png;
+      for (const quality of [0.9, 0.8, 0.7]) {
+        const webp = canvas.toDataURL('image/webp', quality);
+        if (webp.startsWith('data:image/webp') && webp.length <= LOGO_MAX_CHARS) return webp;
+      }
+    }
+  } finally {
+    src.close();
+  }
+  throw new PhotoError('Le logo reste trop lourd après réduction. Essayez une image plus simple.');
+}
+
 export async function prepareCourseImage(file: File): Promise<string> {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
     throw new PhotoError('Unsupported format. Please use a JPG, PNG or WebP image.');

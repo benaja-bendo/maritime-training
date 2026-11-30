@@ -333,6 +333,27 @@ export async function generateMissingLinks(students: AdminStudent[], actor: stri
   return count;
 }
 
+// ---------- Logo du site ----------
+
+/** Enregistre le logo du site (data URL) ou, avec une chaîne vide, revient à l'écusson d'origine. */
+export async function saveSiteLogo(logoDataUrl: string, actor: string): Promise<void> {
+  const db = getDb();
+  const auditRef = doc(collection(db, 'audit_log'));
+  const batch = writeBatch(db);
+  batch.set(auditRef, {
+    actor,
+    action: 'logo du site',
+    detail: logoDataUrl ? `nouveau logo (${Math.round(logoDataUrl.length / 1024)} Ko)` : 'retour au logo d’origine',
+    at: serverTimestamp(),
+  });
+  batch.set(doc(db, 'site_settings', 'branding'), {
+    logo_data_url: logoDataUrl,
+    audit_id: auditRef.id,
+    updated_at: serverTimestamp(),
+  });
+  await batch.commit();
+}
+
 // ---------- Inscriptions ----------
 
 export async function listRegistrations(): Promise<AdminRegistration[]> {
