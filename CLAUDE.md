@@ -178,3 +178,12 @@ Un `git push` sur `main` déclenche `.github/workflows/deploy.yml` (GitHub Actio
 ## Travailler avec l'utilisateur
 
 L'utilisateur fournit des captures d'écran d'un ancien site et relaie les demandes du client : s'en servir comme référence pour se rapprocher du résultat attendu. Échanger en français.
+
+## Portail étudiant `/learn/<jeton>` (accès aux cours)
+
+Depuis le 2026-12-07, un accès étudiant est stocké en **deux documents** portant le même identifiant (le jeton `PMTS-ACC-XXXXXXXX`) :
+- `student_access/{jeton}` : partie **publique**, lue par toute personne qui a le lien. Seulement nom, référence du dossier, formations, statut et dates. Les règles Firestore refusent tout autre champ.
+- `admin_student_access/{jeton}` : partie **privée** (e-mail, n° de pièce, identifiant étudiant, notes, auteur et dates de révocation). Personnel seulement.
+
+Le code d'accès est dans `src/lib/student-access-data.ts`. La page `/learn` n'affiche plus l'e-mail. Les accès créés avant cette date ont encore leurs données privées dans le document public : `/admin` > accès étudiants affiche un bandeau « Mettre en conformité » qui les déplace sans changer les liens (toute modification d'un ancien accès le met aussi en conformité). Mise en service : publier `firestore.rules` **en même temps** que le déploiement du code, puis cliquer sur le bouton.
+

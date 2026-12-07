@@ -2,19 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
-  Clock,
   Copy,
   ExternalLink,
   GraduationCap,
   KeyRound,
-  Layers,
-  Lock,
   Plus,
   RefreshCw,
   Search,
   ShieldAlert,
-  Trash2,
-  UserCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -23,6 +18,7 @@ import { listSavedPedagogicalIndex } from '@/lib/pedagogy-data';
 import {
   createStudentAccess,
   listStudentAccessRecords,
+  migrateLegacyStudentAccess,
   revokeStudentAccess,
   reactivateStudentAccess,
   regenerateStudentAccessToken,
@@ -38,8 +34,10 @@ import { formatDays, formatHours } from '@/lib/format';
 export default function AdminStudentAccess({ email }: { email: string }) {
   const [catalog, setCatalog] = useState<Course[]>([]);
   const [registrations, setRegistrations] = useState<AdminRegistration[]>([]);
-  const [pedagogyIndex, setPedagogyIndex] = useState<Record<string, any>>({});
+  const [pedagogyIndex, setPedagogyIndex] = useState<Record<string, unknown>>({});
   const [accessList, setAccessList] = useState<StudentAccessRecord[]>([]);
+  const [legacyTokens, setLegacyTokens] = useState<string[]>([]);
+  const [migrating, setMigrating] = useState(false);
 
   // Formulaire d'attribution
   const [isCreating, setIsCreating] = useState(false);
@@ -69,12 +67,13 @@ export default function AdminStudentAccess({ email }: { email: string }) {
         loadAdminCatalog(),
         listRegistrations().catch(() => [] as AdminRegistration[]),
         listSavedPedagogicalIndex().catch(() => ({})),
-        listStudentAccessRecords().catch(() => [] as StudentAccessRecord[]),
+        listStudentAccessRecords().catch(() => ({ records: [] as StudentAccessRecord[], legacyTokens: [] as string[] })),
       ]);
       setCatalog(catState.courses);
       setRegistrations(regs);
       setPedagogyIndex(pIndex);
-      setAccessList(accesses);
+      setAccessList(accesses.records);
+      setLegacyTokens(accesses.legacyTokens);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erreur lors du chargement des données.');
@@ -217,6 +216,20 @@ export default function AdminStudentAccess({ email }: { email: string }) {
     }
   };
 
+  // 6 bis. Migration des anciens accès (données privées encore dans le document public)
+  const handleMigrate = async () => {
+    setMigrating(true);
+    setError(null);
+    try {
+      const n = await migrateLegacyStudentAccess(legacyTokens);
+      setNotice(`${n} accès mis en conformité : leurs données privées ne sont plus lisibles depuis le lien étudiant. Les liens ne changent pas.`);
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erreur lors de la mise en conformité des accès.');
+    }
+    setMigrating(false);
+  };
+
   // 7. Modification des cours attribués
   const startEditingCourses = (record: StudentAccessRecord) => {
     setEditingToken(record.token);
@@ -280,6 +293,22 @@ export default function AdminStudentAccess({ email }: { email: string }) {
 
       {error && <ErrorBox>{error}</ErrorBox>}
       {notice && <NoticeBox>{notice}</NoticeBox>}
+
+      {legacyTokens.length > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/40 text-amber-200 text-sm px-4 py-3 rounded-lg">
+          <span className="flex items-start gap-2">
+            <ShieldAlert className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            {legacyTokens.length} accès créé(s) avant la mise à jour laissent encore l’e-mail, le numéro de pièce et les notes lisibles par toute personne qui a le lien. La mise en conformité les déplace dans l’espace réservé au personnel, sans changer les liens.
+          </span>
+          <button
+            onClick={handleMigrate}
+            disabled={migrating}
+            className="btn-primary px-3 py-2 text-xs font-bold whitespace-nowrap self-start sm:self-auto"
+          >
+            {migrating ? 'Mise en conformité…' : 'Mettre en conformité'}
+          </button>
+        </div>
+      )}
 
       {/* ─── FORMULAIRE D'ATTRIBUTION & GÉNÉRATION DE LIEN ─── */}
       {isCreating && (

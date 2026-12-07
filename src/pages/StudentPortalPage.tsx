@@ -2,32 +2,26 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   AlertCircle,
-  Award,
   BookOpen,
   Calendar,
   CheckCircle,
   CheckCircle2,
   ChevronRight,
   Clock,
-  ExternalLink,
-  FileText,
   GraduationCap,
-  Layers,
   Lock,
-  Mail,
   ShieldCheck,
-  User,
 } from 'lucide-react';
 import { getStudentAccessByToken } from '@/lib/student-access-data';
 import { loadCoursePedagogicalContent } from '@/lib/pedagogy-data';
-import type { StudentAccessRecord } from '@/types/student-access';
+import type { StudentAccessPublic } from '@/types/student-access';
 import type { CoursePedagogicalContent } from '@/types/pedagogy';
 import { formatDays, formatHours } from '@/lib/format';
 import { SITE } from '@/config/site';
 
 export default function StudentPortalPage() {
   const { token } = useParams<{ token: string }>();
-  const [access, setAccess] = useState<StudentAccessRecord | null>(null);
+  const [access, setAccess] = useState<StudentAccessPublic | null>(null);
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
   const [courseContent, setCourseContent] = useState<CoursePedagogicalContent | null>(null);
   const [completedChapters, setCompletedChapters] = useState<Set<string>>(new Set());
@@ -161,9 +155,6 @@ export default function StudentPortalPage() {
                 Welcome, {access.student_name}
               </h1>
               <div className="flex flex-wrap items-center gap-4 text-xs text-sky-100">
-                <span className="flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5" /> {access.student_email}
-                </span>
                 {access.registration_ref && (
                   <span className="flex items-center gap-1.5 bg-black/20 px-2.5 py-0.5 rounded font-mono font-bold text-amber-300">
                     File: {access.registration_ref}
