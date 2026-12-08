@@ -17,7 +17,7 @@ interface SiteInfo {
 }
 
 export const SITE: SiteInfo = {
-  name: 'PANAMA MARITIME TECHNICAL SYSTEM',
+  name: 'PANAMA MARITIME TRAINING SERVICES',
   shortName: 'PMTS',
   country: 'Republic of Panama',
   tagline:
@@ -36,6 +36,7 @@ export const SITE: SiteInfo = {
 // Adresse des liens personnels de certificat (bouton « Copier le lien » de l'admin, QR codes).
 // Le sous-domaine doit être branché dans Firebase Hosting (même site que p-mts.online) ; les
 // liens sur p-mts.online et maritime-training-app.web.app restent valables (même page).
-export const CERTIFICATE_LINK_BASE = 'https://verify.p-mts.online';
+export const CERTIFICATE_LINK_BASE = 'https://scms.panamamaritimetraining.co';
 export const CERTIFICATE_HOST = 'verify.p-mts.online';
+export const SCMS_HOST = 'scms.panamamaritimetraining.co';
 export const MAIN_SITE_URL = 'https://p-mts.online';

@@ -12,6 +12,7 @@ import { prepareIdDocument, prepareIdPhoto, PhotoError } from '@/lib/image';
 import { getCountries } from '@/lib/countries';
 import { POSITION_GROUPS, getPosition, resolveRef, resolveRefs } from '@/data/positions';
 import { SITE } from '@/config/site';
+import { useSiteTitle } from '@/lib/branding';
 import type { Course, IdType, RegistrationReceipt } from '@/types';
 import {
   User,
@@ -113,6 +114,7 @@ function PriceTag({ course }: { course: Pick<Course, 'price_usd'> }) {
 }
 
 export default function RegistrationPage() {
+  const siteTitle = useSiteTitle();
   const [searchParams] = useSearchParams();
   // `cours` : ancien nom du paramètre, gardé pour les liens déjà partagés.
   const preselected = searchParams.get('course') ?? searchParams.get('cours');
@@ -310,7 +312,7 @@ export default function RegistrationPage() {
           </h1>
           <p className="mt-3 text-sky-100 max-w-2xl text-base sm:text-lg">
             Choose your modules, see the prices and register online with
-            {' '}{SITE.name}.
+            {' '}{siteTitle}.
           </p>
         </div>
       </section>
@@ -875,7 +877,7 @@ export default function RegistrationPage() {
                     />
                     <span>
                       I agree that my personal data (identity, date of birth, ID document number, photo and any ID copy)
-                      may be used by {SITE.name} to process my registration, prepare my
+                      may be used by {siteTitle} to process my registration, prepare my
                       training documents and enable the online verification of my
                       certificates (name and courses taken). *
                     </span>

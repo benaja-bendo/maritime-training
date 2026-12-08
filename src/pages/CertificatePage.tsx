@@ -39,5 +39,9 @@ export default function CertificatePage() {
   // Tant que l'apparence n'est pas lue : page blanche (évite d'afficher puis changer les couleurs).
   if (!ready) return <div className="min-h-screen bg-white" />;
 
-  return <PortalStage style={style} state={state} className="min-h-screen px-4 py-10" />;
+  return (
+    <div translate="no" lang="en" className="notranslate">
+      <PortalStage style={style} state={state} className="min-h-screen" />
+    </div>
+  );
 }

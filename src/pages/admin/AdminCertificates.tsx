@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Camera, Check, Copy, ExternalLink, FileUp, Link2, Plus, Save, Search, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Camera, Check, Copy, ExternalLink, FileUp, Globe, Link2, Pencil, Plus, RotateCcw, Save, Search, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { getAllCourses } from '@/lib/data';
 import { COURSES } from '@/data/courses';
 import { prepareIdPhoto, PhotoError } from '@/lib/image';
@@ -14,9 +14,12 @@ import {
   listAdminStudents,
   missingForPublish,
   newCertificate,
+  refreshAllCertificateLinks,
   saveAdminStudent,
+  saveCertificateBaseUrl,
   undoRenumbering,
 } from '@/lib/admin-data';
+import { DEFAULT_CERT_BASE, publishCertificateBase, useCertificateBaseUrl } from '@/lib/branding';
 import { courseSigle, planRenumbering } from '@/lib/certificates';
 import type { RenumberChange } from '@/lib/certificates';
 import { mergeParsed, parseCertificateCsv } from '@/lib/csv-import';
@@ -132,6 +135,7 @@ function getCertYearAndMonth(
 }
 
 export default function AdminCertificates({ email }: { email: string }) {
+  const certBaseUrl = useCertificateBaseUrl();
   const [students, setStudents] = useState<AdminStudent[]>([]);
   const [catalog, setCatalog] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
@@ -394,8 +398,27 @@ export default function AdminCertificates({ email }: { email: string }) {
       'Certificat révoqué : son lien public affiche désormais « Certificate not found ».',
     ).then(() => setRevokeId(null));
 
+  const didSyncIds = useRef(false);
+  useEffect(() => {
+    if (loading || didSyncIds.current || students.length === 0) return;
+    didSyncIds.current = true;
+    refreshAllCertificateLinks(students, email)
+      .then((n) => {
+        if (n > 0) {
+          setNotice(`${n} lien(s) actualisé(s) : numéros de passeport affichés en entier.`);
+        }
+      })
+      .catch(() => {
+        // Le bouton manuel reste disponible si besoin.
+      });
+  }, [loading, students, email]);
+
   // Dossiers dont un certificat publié n'a pas de lien, ou dont un BST n'a pas encore un lien commun.
   const missingLinks = students.filter(needsLinkUpdate).length;
+  const publishedStudents = useMemo(
+    () => students.filter((s) => s.certificates.some((c) => c.status === 'published')).length,
+    [students],
+  );
   const generateLinks = async () => {
     setBusy(true);
     setError(null);
@@ -404,6 +427,22 @@ export default function AdminCertificates({ email }: { email: string }) {
       setNotice(`Liens mis à jour pour ${n} personne(s) (un seul lien par BST, anciens liens toujours valides).`);
       setForm(null);
       setSaved(null);
+      await refresh();
+    } catch (e) {
+      setError(errMsg(e));
+    }
+    setBusy(false);
+  };
+  const refreshLinks = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const n = await refreshAllCertificateLinks(students, email);
+      setNotice(
+        n > 0
+          ? `${n} lien(s) actualisé(s) : le numéro de passeport complet est maintenant affiché.`
+          : 'Tous les liens publiés affichent déjà le numéro de passeport complet.',
+      );
       await refresh();
     } catch (e) {
       setError(errMsg(e));
@@ -517,6 +556,16 @@ export default function AdminCertificates({ email }: { email: string }) {
             <Link2 className="w-4 h-4" /> Générer / regrouper les liens ({missingLinks})
           </button>
         )}
+        {publishedStudents > 0 && (
+          <button
+            disabled={busy}
+            onClick={refreshLinks}
+            className="w-full mb-3 btn-secondary !py-2 !px-3 text-xs disabled:opacity-50"
+            title="Actualise les liens déjà publiés pour afficher le numéro de passeport en entier"
+          >
+            <Link2 className="w-3.5 h-3.5" /> Actualiser les liens publiés ({publishedStudents})
+          </button>
+        )}
         <div className="flex gap-2 mb-3">
           <button onClick={() => open(null)} className="btn-primary !py-2 !px-3 text-sm flex-1">
             <Plus className="w-4 h-4" /> Nouvelle personne
@@ -582,6 +631,7 @@ export default function AdminCertificates({ email }: { email: string }) {
         )}
 
         <CourseImagesPanel email={email} />
+        <CertificateDomainPanel email={email} />
 
         {error && <ErrorBox>{error}</ErrorBox>}
         {notice && <NoticeBox>{notice}</NoticeBox>}
@@ -976,9 +1026,26 @@ export default function AdminCertificates({ email }: { email: string }) {
                         </p>
                         {c.link_token ? (
                           <>
-                            <CertificateLink url={certificateLinkUrl(c.link_token)} />
+                            <CertificateLink
+                              defaultUrl={certificateLinkUrl(c.link_token, certBaseUrl)}
+                              customUrl={c.custom_link_url ?? ''}
+                              disabled={busy}
+                              onSaveUrl={(nextUrl) =>
+                                form &&
+                                persist(
+                                  {
+                                    ...form,
+                                    certificates: form.certificates.map((x) =>
+                                      x.id === c.id ? { ...x, custom_link_url: nextUrl } : x,
+                                    ),
+                                  },
+                                  nextUrl ? 'lien certificat modifié' : 'lien certificat réinitialisé',
+                                  nextUrl ? 'Lien de redirection mis à jour.' : 'Lien par défaut rétabli.',
+                                )
+                              }
+                            />
                             <p className="-mt-2 mb-3 text-[11px] text-slate-500 break-all">
-                              Même certificat sur le site principal (si verify.p-mts.online n’est pas encore branché) :{' '}
+                              Même certificat sur le site principal (secours) :{' '}
                               <a href={certificateFallbackUrl(c.link_token)} target="_blank" rel="noopener noreferrer" className="underline">
                                 {certificateFallbackUrl(c.link_token)}
                               </a>
@@ -1029,9 +1096,100 @@ export default function AdminCertificates({ email }: { email: string }) {
   );
 }
 
-/** Lien public d'un certificat publié, avec copie en un clic. */
-function CertificateLink({ url }: { url: string }) {
+/** Réglage du domaine des liens de vérification des certificats (ex. https://scms.panamamaritimetraining.co). */
+function CertificateDomainPanel({ email }: { email: string }) {
+  const current = useCertificateBaseUrl();
+  const [draft, setDraft] = useState(current);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraft(current);
+  }, [current]);
+
+  const save = async (value: string) => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const saved = await saveCertificateBaseUrl(value, email);
+      publishCertificateBase(saved);
+      setNotice(saved ? `Domaine mis à jour : ${saved}` : `Domaine rétabli : ${DEFAULT_CERT_BASE}`);
+    } catch (e) {
+      setError(errMsg(e));
+    }
+    setBusy(false);
+  };
+
+  return (
+    <details className="card p-4">
+      <summary className="cursor-pointer font-semibold text-white flex items-center gap-2">
+        <Globe className="w-4 h-4 text-[#e1b936]" /> Domaine des liens de vérification
+      </summary>
+      <div className="mt-3 space-y-3">
+        <p className="text-xs text-slate-400">
+          Domaine utilisé pour tous les liens de redirection des certificats publiés (par défaut{' '}
+          <code className="text-slate-200">{DEFAULT_CERT_BASE}</code>).
+        </p>
+        {error && <ErrorBox>{error}</ErrorBox>}
+        {notice && <NoticeBox>{notice}</NoticeBox>}
+        <input
+          type="url"
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setNotice(null);
+          }}
+          placeholder={DEFAULT_CERT_BASE}
+          className={inputCls}
+        />
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy || draft.trim().replace(/\/+$/, '') === current}
+            onClick={() => save(draft)}
+            className="btn-primary !py-1.5 !px-3 text-xs disabled:opacity-50"
+          >
+            <Save className="w-3.5 h-3.5" /> Enregistrer
+          </button>
+          {current !== DEFAULT_CERT_BASE && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => save('')}
+              className="btn-secondary !py-1.5 !px-3 text-xs"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Par défaut
+            </button>
+          )}
+        </div>
+      </div>
+    </details>
+  );
+}
+
+/** Lien public d'un certificat publié, avec copie en un clic et modification directe. */
+function CertificateLink({
+  defaultUrl,
+  customUrl,
+  disabled,
+  onSaveUrl,
+}: {
+  defaultUrl: string;
+  customUrl: string;
+  disabled: boolean;
+  onSaveUrl: (nextUrl: string) => Promise<void> | void;
+}) {
+  const url = customUrl || defaultUrl;
   const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(url);
+
+  useEffect(() => {
+    if (!editing) setDraft(url);
+  }, [url, editing]);
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -1041,6 +1199,64 @@ function CertificateLink({ url }: { url: string }) {
       window.prompt('Copiez ce lien :', url);
     }
   };
+
+  if (editing) {
+    const trimmed = draft.trim();
+    const valid = !trimmed || /^https:\/\/.+/i.test(trimmed);
+    return (
+      <div className="mb-3 space-y-2 rounded-sm border border-[#294769] bg-[#0b1b30] p-3">
+        <label className="block text-xs text-slate-300">
+          Lien de redirection pour ce certificat (laisser vide pour utiliser {defaultUrl}) :
+          <input
+            type="url"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={defaultUrl}
+            className={`${inputCls} mt-1`}
+          />
+        </label>
+        {!valid && <p className="text-xs text-red-300">L’adresse doit commencer par https://.</p>}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={disabled || !valid}
+            onClick={async () => {
+              await onSaveUrl(trimmed === defaultUrl ? '' : trimmed);
+              setEditing(false);
+            }}
+            className="btn-primary !py-1.5 !px-3 text-xs disabled:opacity-50"
+          >
+            <Save className="w-3.5 h-3.5" /> Enregistrer
+          </button>
+          {customUrl && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={async () => {
+                await onSaveUrl('');
+                setEditing(false);
+              }}
+              className="btn-secondary !py-1.5 !px-3 text-xs"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Lien par défaut
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              setDraft(url);
+              setEditing(false);
+            }}
+            className="btn-secondary !py-1.5 !px-3 text-xs"
+          >
+            Annuler
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2 rounded-sm border border-[#294769] bg-[#0b1b30] px-3 py-2">
       <Link2 className="w-4 h-4 text-sky-300 shrink-0" />
@@ -1048,6 +1264,17 @@ function CertificateLink({ url }: { url: string }) {
       <button onClick={copy} className="btn-secondary !py-1.5 !px-3 text-xs">
         {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
         {copied ? 'Copié' : 'Copier le lien'}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setDraft(url);
+          setEditing(true);
+        }}
+        className="btn-secondary !py-1.5 !px-3 text-xs"
+        title="Modifier le lien de redirection"
+      >
+        <Pencil className="w-3.5 h-3.5" /> Modifier
       </button>
       <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-300 hover:underline inline-flex items-center gap-1">
         <ExternalLink className="w-3.5 h-3.5" /> Ouvrir

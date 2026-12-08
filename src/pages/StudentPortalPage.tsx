@@ -1,33 +1,117 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   AlertCircle,
-  Award,
   BookOpen,
   Calendar,
   CheckCircle,
   CheckCircle2,
   ChevronRight,
   Clock,
-  ExternalLink,
-  FileText,
   GraduationCap,
-  Layers,
   Lock,
+  LogOut,
   Mail,
   ShieldCheck,
-  User,
 } from 'lucide-react';
-import { getStudentAccessByToken } from '@/lib/student-access-data';
+import {
+  getStudentAccessByToken,
+  loginStudentWithoutToken,
+  verifyStudentCredentials,
+} from '@/lib/student-access-data';
 import { loadCoursePedagogicalContent } from '@/lib/pedagogy-data';
 import type { StudentAccessRecord } from '@/types/student-access';
 import type { CoursePedagogicalContent } from '@/types/pedagogy';
 import { formatDays, formatHours } from '@/lib/format';
 import { SITE } from '@/config/site';
 
+/** Emblème « SCMS MARINE TRAINING CENTER » (livre ouvert + phare maritime). */
+function ScmsLogo() {
+  return (
+    <div className="flex flex-col items-center select-none" aria-hidden="true">
+      <svg viewBox="0 0 240 125" className="w-48 h-auto">
+        {/* Pages grises et bleu ciel du livre ouvert */}
+        <path d="M18 32 Q68 38 112 72 Q72 60 22 62 Z" fill="#9ca3af" opacity="0.7" />
+        <path d="M222 32 Q172 38 128 72 Q168 60 218 62 Z" fill="#9ca3af" opacity="0.7" />
+        <path d="M28 24 Q74 34 114 70 Q78 48 34 46 Z" fill="#18b4f0" />
+        <path d="M212 24 Q166 34 126 70 Q162 48 206 46 Z" fill="#18b4f0" />
+        <path d="M46 14 Q86 28 116 68 Q88 38 56 32 Z" fill="#b4bac2" />
+        <path d="M194 14 Q154 28 124 68 Q152 38 184 32 Z" fill="#b4bac2" />
+
+        {/* Cercle central bleu marine avec phare et vague */}
+        <circle cx="120" cy="40" r="32" fill="#ffffff" stroke="#083b5c" strokeWidth="2.5" />
+        <path d="M115 22 L125 22 L128 52 L112 52 Z" fill="#083b5c" />
+        <rect x="114" y="16" width="12" height="5" rx="1" fill="#083b5c" />
+        <polygon points="120,9 113,16 127,16" fill="#083b5c" />
+        {/* Faisceaux */}
+        <polygon points="113,18 95,12 95,24" fill="#18b4f0" opacity="0.55" />
+        <polygon points="127,18 145,12 145,24" fill="#18b4f0" opacity="0.55" />
+        {/* Bandes du phare */}
+        <rect x="114.5" y="29" width="11" height="4" fill="#ffffff" />
+        <rect x="113.5" y="38" width="13" height="4" fill="#ffffff" />
+        {/* Vagues */}
+        <path d="M95 54 Q108 46 120 54 T145 54" fill="none" stroke="#083b5c" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M98 61 Q110 54 122 61 T142 61" fill="none" stroke="#18b4f0" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+      <div className="text-center -mt-2">
+        <div className="text-[36px] leading-none font-extrabold tracking-tight text-[#15b6f3]">
+          SCMS
+        </div>
+        <div className="text-[11px] font-extrabold tracking-[0.08em] text-[#083b5c] uppercase mt-0.5">
+          MARINE TRAINING CENTER
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const AUTH_PREFIX = 'scms_portal_auth_';
+const LAST_SESSION_KEY = 'scms_portal_last_session';
+
+function clearSavedSession(token?: string) {
+  try {
+    sessionStorage.removeItem(LAST_SESSION_KEY);
+    localStorage.removeItem(LAST_SESSION_KEY);
+    if (token) {
+      sessionStorage.removeItem(`${AUTH_PREFIX}${token}`);
+      localStorage.removeItem(`${AUTH_PREFIX}${token}`);
+    }
+  } catch {
+    // sans conséquence
+  }
+}
+
+function savePortalSession(record: StudentAccessRecord, remember: boolean) {
+  const marker = record.password_hash || 'open';
+  const payload = JSON.stringify({ token: record.token, marker });
+  try {
+    sessionStorage.setItem(`${AUTH_PREFIX}${record.token}`, marker);
+    sessionStorage.setItem(LAST_SESSION_KEY, payload);
+    if (remember) {
+      localStorage.setItem(`${AUTH_PREFIX}${record.token}`, marker);
+      localStorage.setItem(LAST_SESSION_KEY, payload);
+    } else {
+      localStorage.removeItem(`${AUTH_PREFIX}${record.token}`);
+      localStorage.removeItem(LAST_SESSION_KEY);
+    }
+  } catch {
+    // sans conséquence
+  }
+}
+
 export default function StudentPortalPage() {
   const { token } = useParams<{ token: string }>();
   const [access, setAccess] = useState<StudentAccessRecord | null>(null);
+  const [authenticated, setAuthenticated] = useState(false);
+
+  // Formulaire de connexion SCMS
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(false);
+
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
   const [courseContent, setCourseContent] = useState<CoursePedagogicalContent | null>(null);
   const [completedChapters, setCompletedChapters] = useState<Set<string>>(new Set());
@@ -37,17 +121,54 @@ export default function StudentPortalPage() {
   const [contentLoading, setContentLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // 1. Chargement de l'autorisation d'accès par le token
   useEffect(() => {
-    if (!token) {
-      setError('The access code is missing from the link.');
-      setLoading(false);
-      return;
-    }
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex,nofollow';
+    document.head.appendChild(meta);
+    const prevTitle = document.title;
+    document.title = 'SCMS Marine Training Center';
+    return () => {
+      meta.remove();
+      document.title = prevTitle;
+    };
+  }, []);
 
+  // 1. Chargement de l'autorisation d'accès (avec jeton dans l'URL ou session mémorisée sur scms.*)
+  useEffect(() => {
+    let active = true;
     (async () => {
       try {
+        if (!token) {
+          const rawSaved =
+            localStorage.getItem(LAST_SESSION_KEY) || sessionStorage.getItem(LAST_SESSION_KEY);
+          if (rawSaved) {
+            try {
+              const parsed = JSON.parse(rawSaved) as { token?: string; marker?: string };
+              if (parsed.token) {
+                const record = await getStudentAccessByToken(parsed.token);
+                if (!active) return;
+                const expectedMarker = record?.password_hash || 'open';
+                if (record && record.status === 'active' && parsed.marker === expectedMarker) {
+                  setAccess(record);
+                  if (record.assigned_course_ids.length > 0) {
+                    setSelectedCourseId(record.assigned_course_ids[0]);
+                  }
+                  setAuthenticated(true);
+                } else {
+                  clearSavedSession(parsed.token);
+                }
+              }
+            } catch {
+              clearSavedSession();
+            }
+          }
+          if (active) setLoading(false);
+          return;
+        }
+
         const record = await getStudentAccessByToken(token);
+        if (!active) return;
         if (!record) {
           setError('This access link is invalid or does not exist.');
         } else if (record.status === 'revoked') {
@@ -59,15 +180,26 @@ export default function StudentPortalPage() {
           if (record.assigned_course_ids.length > 0) {
             setSelectedCourseId(record.assigned_course_ids[0]);
           }
+          const expectedMarker = record.password_hash || 'open';
+          const savedLocal = localStorage.getItem(`${AUTH_PREFIX}${record.token}`);
+          const savedSession = sessionStorage.getItem(`${AUTH_PREFIX}${record.token}`);
+          if (savedLocal === expectedMarker || savedSession === expectedMarker) {
+            setAuthenticated(true);
+          }
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Your access could not be checked. Please try again.');
+        if (active && token) {
+          setError(e instanceof Error ? e.message : 'Unable to verify your access. Please try again.');
+        }
       }
-      setLoading(false);
+      if (active) setLoading(false);
     })();
+    return () => {
+      active = false;
+    };
   }, [token]);
 
-  // 2. Chargement du contenu pédagogique du cours sélectionné
+  // 2. Chargement du contenu pédagogique du cours sélectionné (uniquement après connexion)
   const loadContent = useCallback(async (cId: string) => {
     if (!cId) return;
     setContentLoading(true);
@@ -82,10 +214,52 @@ export default function StudentPortalPage() {
   }, []);
 
   useEffect(() => {
-    if (selectedCourseId) {
+    if (authenticated && selectedCourseId) {
       loadContent(selectedCourseId);
     }
-  }, [selectedCourseId, loadContent]);
+  }, [authenticated, selectedCourseId, loadContent]);
+
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setCheckingAuth(true);
+    setAuthError(null);
+    try {
+      if (access) {
+        const ok = await verifyStudentCredentials(access, username, password);
+        if (!ok) {
+          setAuthError('Invalid username or password.');
+        } else {
+          savePortalSession(access, rememberMe);
+          setAuthenticated(true);
+        }
+      } else {
+        const res = await loginStudentWithoutToken(username, password);
+        if ('error' in res) {
+          setAuthError(res.error);
+        } else {
+          setAccess(res.record);
+          if (res.record.assigned_course_ids.length > 0) {
+            setSelectedCourseId(res.record.assigned_course_ids[0]);
+          }
+          savePortalSession(res.record, rememberMe);
+          setAuthenticated(true);
+        }
+      }
+    } catch {
+      setAuthError('Verification is currently unavailable. Please try again.');
+    }
+    setCheckingAuth(false);
+  };
+
+  const handleLogout = () => {
+    clearSavedSession(access?.token);
+    if (!token) {
+      setAccess(null);
+      setSelectedCourseId('');
+    }
+    setAuthenticated(false);
+    setPassword('');
+  };
 
   // Suivi de progression locale de l'étudiant
   const toggleChapterDone = (chapId: string) => {
@@ -99,11 +273,11 @@ export default function StudentPortalPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-slate-50 dark:bg-[#071326] px-4">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
         <div className="text-center space-y-3">
-          <div className="w-12 h-12 border-4 border-[#1b64b8] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-            Checking your secure training access…
+          <div className="w-12 h-12 border-4 border-[#3b8cc4] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-sm font-medium text-slate-600">
+            Verifying your secure access…
           </p>
         </div>
       </div>
@@ -111,31 +285,131 @@ export default function StudentPortalPage() {
   }
 
   // Écran d'erreur ou accès révoqué/invalide
-  if (error || !access) {
+  if (error || (Boolean(token) && !access)) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-slate-50 dark:bg-[#071326] px-4 py-16">
-        <div className="card max-w-lg w-full p-8 text-center bg-white dark:bg-[#112240] border border-red-200 dark:border-red-900/50 shadow-xl rounded-2xl space-y-4">
-          <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 mx-auto flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-16">
+        <div className="max-w-lg w-full p-8 text-center bg-white border border-red-200 shadow-xl rounded-2xl space-y-4">
+          <div className="w-16 h-16 rounded-full bg-red-100 text-red-600 mx-auto flex items-center justify-center">
             <Lock className="w-8 h-8" />
           </div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-            Access denied
+          <h1 className="text-xl font-bold text-slate-900">
+            Access Denied
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            {error || 'This link does not give access to any course.'}
+          <p className="text-sm text-slate-600">
+            {error || 'This link does not grant access to any course.'}
           </p>
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#08182d] text-xs text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
-            If you are enrolled on a PMTS course and believe this is an error, please contact the administration
-            {SITE.phone ? ' on:' : '.'}
+          <div className="p-4 rounded-xl bg-slate-50 text-xs text-slate-500 border border-slate-200">
+            If you are enrolled in a course and believe this is an error, please contact the administration
+            {SITE.phone ? ':' : '.'}
             {SITE.phone && (
-              <a href={`tel:${SITE.phone.replace(/\s/g, '')}`} className="block text-[#1b64b8] dark:text-sky-400 font-semibold mt-1">
+              <a href={`tel:${SITE.phone.replace(/\s/g, '')}`} className="block text-[#1b64b8] font-semibold mt-1">
                 {SITE.phone}
               </a>
             )}
           </div>
           <Link to="/" className="btn-secondary inline-block mt-4 text-xs">
-            Back to home
+            Back to Home
           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Écran de connexion SCMS (avant accès aux cours)
+  if (!authenticated || !access) {
+    return (
+      <div className="min-h-screen flex flex-col md:flex-row bg-white">
+        {/* Colonne gauche blanche : logo, adresse, formulaire et mentions légales */}
+        <div className="w-full md:w-[410px] lg:w-[430px] min-h-screen bg-white text-slate-700 flex flex-col justify-between px-8 py-8 shrink-0">
+          <div className="space-y-6">
+            <ScmsLogo />
+
+            <div className="text-center space-y-2">
+              <h1 className="text-xl font-bold text-slate-700 leading-snug">
+                SCMS Marine
+                <br />
+                Training Center
+              </h1>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Unit 317, B-Wing, Shree Nand Dham
+                <br />
+                Plot No. 59, Sector 11,
+                <br />
+                CBD Belapur, Navi Mumbai, PIN- 400614
+              </p>
+            </div>
+
+            <form onSubmit={handleLogin} className="space-y-4 pt-2">
+              <div>
+                <label htmlFor="scms-user" className="block text-xs text-slate-600 mb-1">
+                  Username
+                </label>
+                <input
+                  id="scms-user"
+                  type="text"
+                  required
+                  autoComplete="username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="w-full h-10 px-3 bg-[#cfd9e3] border border-[#9aa8b8] rounded-[2px] text-sm text-slate-900 focus:outline-none focus:border-[#3b8cc4]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="scms-pass" className="block text-xs text-slate-600 mb-1">
+                  Password
+                </label>
+                <input
+                  id="scms-pass"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full h-10 px-3 bg-[#cfd9e3] border border-[#9aa8b8] rounded-[2px] text-sm text-slate-900 focus:outline-none focus:border-[#3b8cc4]"
+                />
+              </div>
+
+              {authError && (
+                <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-[2px]">
+                  {authError}
+                </p>
+              )}
+
+              <div className="flex items-center justify-between pt-2">
+                <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="h-4 w-4 accent-[#1d4ed8]"
+                  />
+                  <span>Remember Me</span>
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={checkingAuth}
+                  className="px-6 py-2 bg-[#3b8cc4] hover:bg-[#2f7bb0] text-white text-sm font-medium rounded-[2px] transition-colors disabled:opacity-60"
+                >
+                  {checkingAuth ? '...' : 'Log In'}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <p className="pt-8 text-[11px] leading-snug text-slate-600">
+            This software is intended solely for the use of Panama Maritime Training Services, Inc. and InterMaritime
+            Training Services, Inc. personnel as administrators may deem appropriate. It is the intellectual property
+            of Panama Maritime Training Services Inc. All rights reserved © 2015 - 2026.
+          </p>
+        </div>
+
+        {/* Colonne droite vert-olive */}
+        <div className="hidden md:flex flex-1 min-h-screen bg-[#c6c92c] p-12 items-start">
+          <h2 className="text-2xl lg:text-3xl font-bold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]">
+            SCMS Marine Training Center
+          </h2>
         </div>
       </div>
     );
@@ -148,14 +422,14 @@ export default function StudentPortalPage() {
     : 0;
 
   return (
-    <div className="pt-20 pb-16 bg-slate-50 dark:bg-[#071326] min-h-screen text-slate-800 dark:text-slate-100 transition-colors">
+    <div className="py-8 pb-16 bg-slate-50 dark:bg-[#071326] min-h-screen text-slate-800 dark:text-slate-100 transition-colors">
       <div className="container-app space-y-8">
         {/* ─── BANDEAU SUPÉRIEUR APPRENANT ─── */}
         <div className="bg-gradient-to-r from-[#0d2a4d] to-[#1b64b8] text-white p-6 sm:p-8 rounded-3xl shadow-lg border border-sky-800/40">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-bold uppercase tracking-wider backdrop-blur-sm border border-white/10">
-                <GraduationCap className="w-4 h-4" /> PMTS Learning Portal
+                <GraduationCap className="w-4 h-4" /> SCMS Marine Training Center · Student Portal
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
                 Welcome, {access.student_name}
@@ -164,6 +438,11 @@ export default function StudentPortalPage() {
                 <span className="flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5" /> {access.student_email}
                 </span>
+                {access.student_code && (
+                  <span className="flex items-center gap-1.5 bg-black/20 px-2.5 py-0.5 rounded font-mono font-bold text-sky-200">
+                    ID: {access.student_code}
+                  </span>
+                )}
                 {access.registration_ref && (
                   <span className="flex items-center gap-1.5 bg-black/20 px-2.5 py-0.5 rounded font-mono font-bold text-amber-300">
                     File: {access.registration_ref}
@@ -175,17 +454,27 @@ export default function StudentPortalPage() {
               </div>
             </div>
 
-            {/* Carte résumé des cours autorisés */}
-            <div className="bg-[#08182d]/70 backdrop-blur-md p-4 rounded-2xl border border-white/10 text-center min-w-[200px]">
-              <span className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold block">
-                Courses assigned
-              </span>
-              <span className="text-3xl font-extrabold text-[#e1b936]">
-                {access.assigned_courses.length}
-              </span>
-              <span className="text-[11px] text-sky-200 block mt-0.5">
-                in your programme
-              </span>
+            <div className="flex items-center gap-4">
+              <div className="bg-[#08182d]/70 backdrop-blur-md p-4 rounded-2xl border border-white/10 text-center min-w-[170px]">
+                <span className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold block">
+                  Courses assigned
+                </span>
+                <span className="text-3xl font-extrabold text-[#e1b936]">
+                  {access.assigned_courses.length}
+                </span>
+                <span className="text-[11px] text-sky-200 block mt-0.5">
+                  in your programme
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/15 transition-colors"
+                title="Log Out"
+              >
+                <LogOut className="w-4 h-4" /> Log Out
+              </button>
             </div>
           </div>
         </div>

@@ -23,9 +23,9 @@ import { inputCls } from '@/pages/admin/ui-helpers';
 // (« Valid certificate ») ne se modifient pas ici : ils restent fixes dans le code.
 
 const SAMPLE = {
-  full_name: 'JOHN SAMPLE DOE',
-  id_masked: '••••1234',
-  certificate_number: 'PMTS/BST/2026-11-43289',
+  full_name: 'LAL BAHADUR GHIMIRE',
+  id_masked: '09343780',
+  certificate_number: 'PMTS/STSD/22-05-00919',
   course_name: 'Basic Safety Training (BST)',
   courses: [
     'Personal Survival Techniques',
@@ -148,8 +148,7 @@ export default function AdminPortal({ email }: { email: string }) {
           <h2 className="font-semibold text-white">Portail des certificats</h2>
           <p className="mt-1 text-sm text-slate-400">
             Apparence de la page qui s’ouvre avec le lien d’un certificat. C’est une page seule : ni menu, ni
-            pied de page, ni coordonnées du site. Le titre, le statut « Valid certificate » et la ligne
-            « Issued by {'<'}nom de l’école{'>'} » restent fixes.
+            pied de page, ni coordonnées du site. Tous les textes affichés aux visiteurs sont en anglais.
           </p>
         </div>
         {error && <ErrorBox>{error}</ErrorBox>}
@@ -233,12 +232,13 @@ export default function AdminPortal({ email }: { email: string }) {
             </Lbl>
           </div>
           <p className="text-xs text-slate-500">
-            La ligne « Issued by {'<'}nom de l’école{'>'} » en bas de la carte est fixe : elle indique qui a délivré le certificat.
+            Les libellés du tableau sont affichés en anglais sur la page de vérification.
           </p>
         </div>
 
         <Lbl label="Style de la carte">
           <select className={inputCls} value={draft.card_style} onChange={(e) => set('card_style', e.target.value as CardStyle)}>
+            <option value="lines">Tableau à lignes (bordures fines, sans bandeau)</option>
             <option value="shadow">Ombre</option>
             <option value="bordered">Bordure</option>
             <option value="rounded">Coins arrondis</option>

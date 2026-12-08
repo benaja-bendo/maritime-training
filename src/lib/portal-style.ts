@@ -8,7 +8,7 @@ import { decodeValue } from '@/lib/catalog';
 // « Issued by <nom de l'école> » est fixe (CertificateCard.tsx) : elle identifie l'émetteur.
 // Document Firestore `site_settings/certificate_portal`, lu par l'API REST une fois par visite.
 
-export type CardStyle = 'bordered' | 'shadow' | 'rounded' | 'plain';
+export type CardStyle = 'bordered' | 'shadow' | 'rounded' | 'plain' | 'lines';
 export type LogoPosition = 'top' | 'center' | 'watermark' | 'none';
 export type BgFit = 'cover' | 'contain' | 'tile' | 'natural';
 
@@ -116,20 +116,20 @@ export const LABEL_MAX = 60;
 export const DEFAULT_PORTAL_STYLE: PortalStyle = {
   page_bg: '#f1f5f9',
   card_bg: '#ffffff',
-  header_bg: '#1a5aa6',
-  accent: '#059669',
-  card_style: 'shadow',
-  logo_position: 'top',
+  header_bg: '#ffffff',
+  accent: '#22c55e',
+  card_style: 'lines',
+  logo_position: 'none',
   footer_note: '',
   bg_image: '',
   bg_fit: 'cover',
-  title: 'Certificate verification',
-  status_text: 'Valid certificate',
-  label_name: 'Participant’s name',
-  label_id: 'Passport / ID number',
-  label_number: 'Certificate number',
-  label_course: 'Course',
-  label_date: 'Date of issue',
+  title: 'PMTS Authentic Certificate',
+  status_text: 'Authentic Certificate',
+  label_name: "Participant's Name:",
+  label_id: "Participant's Passport/ID:",
+  label_number: 'Register Code:',
+  label_course: 'Course:',
+  label_date: 'Certificate Date of Issuance:',
   row_order: ['name', 'id', 'number', 'course', 'date'],
   hidden_rows: [],
   text_align: 'left',
@@ -157,7 +157,7 @@ export function sanitizePortalStyle(raw: unknown): PortalStyle {
     card_bg: color('card_bg'),
     header_bg: color('header_bg'),
     accent: color('accent'),
-    card_style: (['bordered', 'shadow', 'rounded', 'plain'] as const).includes(o.card_style as CardStyle)
+    card_style: (['bordered', 'shadow', 'rounded', 'plain', 'lines'] as const).includes(o.card_style as CardStyle)
       ? (o.card_style as CardStyle)
       : DEFAULT_PORTAL_STYLE.card_style,
     logo_position: (['top', 'center', 'watermark', 'none'] as const).includes(o.logo_position as LogoPosition)
@@ -234,11 +234,33 @@ export function readableOn(hex: string): string {
 }
 
 const EVENT = 'pmts-portal-style-changed';
-let current: PortalStyle = DEFAULT_PORTAL_STYLE;
-let pending: Promise<void> | null = null;
-let loaded = false;
+const STYLE_CACHE_KEY = 'pmts_portal_style_v1';
+const STYLE_FETCH_TIMEOUT_MS = 12000;
 
-async function fetchStyle(): Promise<PortalStyle | null> {
+function readCachedStyle(): PortalStyle | null {
+  try {
+    const raw = localStorage.getItem(STYLE_CACHE_KEY);
+    if (!raw) return null;
+    return sanitizePortalStyle(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedStyle(style: PortalStyle) {
+  try {
+    localStorage.setItem(STYLE_CACHE_KEY, JSON.stringify(style));
+  } catch {
+    // Stockage local plein : sans conséquence.
+  }
+}
+
+const initialCachedStyle = typeof window === 'undefined' ? null : readCachedStyle();
+let current: PortalStyle = initialCachedStyle ?? DEFAULT_PORTAL_STYLE;
+let pending: Promise<void> | null = null;
+let loaded = initialCachedStyle !== null;
+
+async function fetchStyleViaRest(): Promise<PortalStyle | null> {
   const project = import.meta.env.VITE_FIREBASE_PROJECT_ID;
   if (!project) return null;
   const emulator = import.meta.env.DEV ? import.meta.env.VITE_FIRESTORE_EMULATOR : undefined;
@@ -247,7 +269,7 @@ async function fetchStyle(): Promise<PortalStyle | null> {
   const query = !emulator && key ? `?key=${encodeURIComponent(key)}` : '';
   const url = `${base}/v1/projects/${project}/databases/(default)/documents/site_settings/certificate_portal${query}`;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4000);
+  const timer = setTimeout(() => controller.abort(), STYLE_FETCH_TIMEOUT_MS);
   try {
     const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
     if (res.status === 404) return DEFAULT_PORTAL_STYLE;
@@ -262,24 +284,49 @@ async function fetchStyle(): Promise<PortalStyle | null> {
   }
 }
 
+async function fetchStyleViaSdk(): Promise<PortalStyle | null> {
+  try {
+    const { isFirebaseConfigured, getDb } = await import('@/lib/firebase');
+    if (!isFirebaseConfigured) return null;
+    const { doc, getDoc } = await import('firebase/firestore');
+    const snap = await getDoc(doc(getDb(), 'site_settings', 'certificate_portal'));
+    if (!snap.exists()) return DEFAULT_PORTAL_STYLE;
+    return sanitizePortalStyle(snap.data());
+  } catch {
+    return null;
+  }
+}
+
+async function fetchStyle(): Promise<PortalStyle | null> {
+  return (await fetchStyleViaRest()) ?? (await fetchStyleViaSdk());
+}
+
 /** À appeler par l'administration après un enregistrement. */
 export function publishPortalStyle(style: PortalStyle) {
   current = style;
   loaded = true;
+  saveCachedStyle(style);
   window.dispatchEvent(new Event(EVENT));
 }
 
-/** Apparence courante de la page de certificat, avec les valeurs par défaut tant qu'elle n'est pas lue. */
+/** Apparence courante de la page de certificat, avec cache local et rechargement Firestore fiable. */
 export function usePortalStyle(): { style: PortalStyle; ready: boolean } {
   const [state, setState] = useState({ style: current, ready: loaded });
   useEffect(() => {
     const onChange = () => setState({ style: current, ready: loaded });
     window.addEventListener(EVENT, onChange);
-    pending ??= fetchStyle().then((s) => {
-      if (s) current = s;
-      loaded = true;
-      window.dispatchEvent(new Event(EVENT));
-    });
+    pending ??= fetchStyle()
+      .then((s) => {
+        if (s) {
+          current = s;
+          saveCachedStyle(s);
+        }
+        loaded = true;
+        window.dispatchEvent(new Event(EVENT));
+      })
+      .finally(() => {
+        pending = null;
+      });
     onChange();
     return () => window.removeEventListener(EVENT, onChange);
   }, []);

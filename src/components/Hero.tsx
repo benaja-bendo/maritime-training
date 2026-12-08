@@ -1,51 +1,29 @@
 import { Link } from 'react-router-dom';
-import { SITE } from '@/config/site';
 
-// Bandeau d'accueil : fond bleu uni, titre centré et deux boutons.
-// Les mentions et chiffres sont ceux du site précédent, repris tels quels (choix du client).
+// Bandeau d'accueil : fond bleu uni sans couture avec la barre de navigation, titre centré et deux boutons.
 export default function Hero() {
   return (
-    <section id="home" className="relative bg-[#1a5aa6] dark:bg-[#0f3a6e] text-white pt-16 md:pt-20">
-      <div className="container-app text-center py-16 md:py-24">
-        <p className="text-xs sm:text-sm uppercase tracking-[0.2em] text-[#f3d56b] font-semibold">
-          {SITE.name} · AMP Authorized
-        </p>
-        <h1 className="mt-4 text-4xl sm:text-5xl lg:text-[3.4rem] font-bold leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]">
-          STCW Courses &amp; Maritime Certification
+    <section id="home" className="relative bg-[#104e96] dark:bg-[#0c3c75] text-white pt-16 md:pt-24">
+      <div className="container-app max-w-5xl text-center py-20 sm:py-24 md:py-28">
+        <h1 className="text-4xl sm:text-5xl lg:text-[48px] font-bold leading-tight text-white">
+          STCW Courses as Amended
         </h1>
-        <p className="mt-3 text-xs sm:text-sm uppercase tracking-[0.2em] text-white/80 font-semibold">
-          IMO Standards · 2010 Manila Amendments · ISO 9001:2015
+        <p className="mt-5 text-base sm:text-xl text-white/95 max-w-xl mx-auto leading-relaxed">
+          Maritime training programmes structured to meet your specific needs
         </p>
-        <p className="mt-6 text-lg sm:text-xl text-white/95 max-w-2xl mx-auto leading-snug">
-          Structured maritime training programmes for deck officers, marine engineers, and offshore crews.
-          Accredited by the Panama Maritime Authority (AMP) with classroom and 24/7 blended e-learning.
-        </p>
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-7">
+        <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-5">
           <Link
             to="/courses"
-            className="w-56 py-3 rounded-sm bg-[#3a7cc9] border border-white/90 text-white text-[15px] shadow-sm hover:bg-[#4a8bd6] transition-colors"
+            className="min-w-[205px] px-8 py-3 rounded-[3px] bg-[#2e78c7] border border-white/85 text-white text-[15px] font-medium hover:bg-[#3a86d5] transition-colors"
           >
             Check Our Courses
           </Link>
           <Link
             to="/register"
-            className="w-56 py-3 rounded-sm bg-[#c99a0c] border border-white/90 text-white text-[15px] shadow-sm hover:bg-[#d8a915] transition-colors"
+            className="min-w-[220px] px-8 py-3 rounded-[3px] bg-[#cfa100] border border-white/85 text-white text-[15px] font-medium hover:bg-[#ddb012] transition-colors"
           >
             Register Today
           </Link>
-        </div>
-        <div className="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-2xl mx-auto border-t border-white/25 pt-6">
-          {[
-            { value: '50+', label: 'Certified Courses' },
-            { value: '2,000+', label: 'Certified Graduates' },
-            { value: '40+', label: 'Nationalities' },
-            { value: '1998', label: 'Founded in Panama' },
-          ].map((stat) => (
-            <div key={stat.label}>
-              <div className="text-2xl font-bold">{stat.value}</div>
-              <div className="text-xs text-white/80">{stat.label}</div>
-            </div>
-          ))}
         </div>
       </div>
     </section>

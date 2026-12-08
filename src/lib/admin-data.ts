@@ -20,6 +20,7 @@ import type { RenumberChange } from '@/lib/certificates';
 import { lookupKey, normalizeIdentifier, todayInPanama } from '@/lib/verification';
 import { sanitizePortalStyle } from '@/lib/portal-style';
 import { CERTIFICATE_LINK_BASE } from '@/config/site';
+import { cleanCertificateBase } from '@/lib/branding';
 import type { PortalStyle } from '@/lib/portal-style';
 import type { VerificationMethod } from '@/lib/verification';
 import type { Course } from '@/types';
@@ -79,6 +80,7 @@ function toStudent(id: string, d: Record<string, unknown>): AdminStudent {
         published_on: str(c.published_on),
         bundle: str(c.bundle),
         link_token: str(c.link_token),
+        custom_link_url: str(c.custom_link_url),
         link_aliases: Array.isArray(c.link_aliases) ? (c.link_aliases as unknown[]).map(str).filter(Boolean) : [],
         previous_number: str(c.previous_number),
       } satisfies AdminCertificate;
@@ -138,15 +140,14 @@ export function needsLinkUpdate(s: AdminStudent): boolean {
   return linkGroups(s.certificates).some((g) => g.some((c) => !c.link_token || c.link_token !== g[0].link_token));
 }
 
-// Seuls les 4 derniers caractères du numéro de pièce sont publiés (ex. « ••••3780 »).
+// Retourne le numéro de pièce complet sans masquage (demande du client).
 export function maskIdentifier(v: string): string {
-  const clean = v.replace(/\s/g, '');
-  if (!clean) return '';
-  return '••••' + clean.slice(-4);
+  return v.trim();
 }
 
-export const certificateLinkUrl = (token: string) => `${CERTIFICATE_LINK_BASE}/certificate/${token}`;
-/** Même lien sur le domaine principal (secours tant que verify.p-mts.online n'est pas branché). */
+export const certificateLinkUrl = (token: string, base: string = CERTIFICATE_LINK_BASE) =>
+  `${(base || CERTIFICATE_LINK_BASE).replace(/\/+$/, '')}/certificate/${token}`;
+/** Même lien sur le domaine principal (secours tant que scms.panamamaritimetraining.co n'est pas branché). */
 export const certificateFallbackUrl = (token: string) => `${window.location.origin}/certificate/${token}`;
 
 function describeChanges(prev: AdminStudent | null, next: AdminStudent): string {
@@ -231,7 +232,13 @@ export async function saveAdminStudent(
       return { ...c, published_by: actor, published_on: today };
     }
     return c;
-  }).map((c) => ({ ...c, link_aliases: [...(c.link_aliases ?? [])] })); // copies : prev reste intact
+  }).map((c) => {
+    const customUrl = (c.custom_link_url ?? '').trim();
+    if (customUrl && !/^https:\/\/.+/i.test(customUrl)) {
+      throw new Error(`« ${c.course_name} » : le lien personnalisé doit commencer par https://.`);
+    }
+    return { ...c, custom_link_url: customUrl, link_aliases: [...(c.link_aliases ?? [])] };
+  }); // copies : prev reste intact
   assignLinkTokens(stamped);
 
   const id = next.id || doc(collection(db, 'admin_students')).id;
@@ -337,10 +344,10 @@ export async function saveAdminStudent(
   for (const hash of obsolete) batch.delete(doc(db, 'certificate_keys', hash));
 
   // Liens publics par certificat : écrits pour chaque certificat publié, retirés dès qu'un
-  // certificat est révoqué, supprimé ou perd son jeton. Numéro de pièce masqué.
+  // certificat est révoqué, supprimé ou perd son jeton. Numéro de pièce complet affiché.
   // BST : les 4 modules (même numéro) partagent un seul lien, qui affiche les 4 formations.
   // Les anciens jetons propres à un module (link_aliases) restent valides et montrent le groupe.
-  const masked = maskIdentifier(ident.passport || ident.national_id);
+  const fullId = (ident.passport || ident.national_id).trim();
   const liveTokens = new Set<string>();
   for (const group of linkGroups(merged.certificates)) {
     const first = group[0];
@@ -348,7 +355,7 @@ export async function saveAdminStudent(
     const isBundle = group.length > 1;
     const data = {
       full_name,
-      id_masked: masked,
+      id_masked: fullId,
       certificate_number: first.certificate_number,
       course_name: isBundle ? first.bundle : first.course_name,
       courses: isBundle
@@ -436,6 +443,67 @@ export async function generateMissingLinks(students: AdminStudent[], actor: stri
   return count;
 }
 
+/** Met à jour tous les liens publics publiés dont le numéro est encore masqué ou différent. */
+export async function refreshAllCertificateLinks(students: AdminStudent[], actor: string): Promise<number> {
+  const db = getDb();
+  const auditRef = doc(collection(db, 'audit_log'));
+  const pendingWrites: { token: string; data: Record<string, unknown> }[] = [];
+
+  const groupsToCheck: { s: AdminStudent; group: AdminCertificate[]; fullId: string; tokens: string[] }[] = [];
+  for (const s of students) {
+    const fullId = (s.passport || s.national_id).trim();
+    if (!fullId) continue;
+    for (const group of linkGroups(s.certificates)) {
+      const tokens = [...new Set(group.flatMap((c) => [c.link_token, ...(c.link_aliases ?? [])]).filter(Boolean))];
+      if (!tokens.length) continue;
+      groupsToCheck.push({ s, group, fullId, tokens });
+    }
+  }
+
+  const snaps = await Promise.all(
+    groupsToCheck.map((item) => getDoc(doc(db, 'certificate_links', item.tokens[0]))),
+  );
+
+  for (let i = 0; i < groupsToCheck.length; i += 1) {
+    const { s, group, fullId, tokens } = groupsToCheck[i];
+    const snap = snaps[i];
+    if (snap.exists() && str(snap.data().id_masked) === fullId) continue;
+    const first = group[0];
+    const dates = new Set(group.map((c) => c.completed_on));
+    const isBundle = group.length > 1;
+    const data = {
+      full_name: s.full_name.trim(),
+      id_masked: fullId,
+      certificate_number: first.certificate_number,
+      course_name: isBundle ? first.bundle : first.course_name,
+      courses: isBundle
+        ? group.map((c) => (dates.size > 1 ? `${c.course_name} (${c.completed_on})` : c.course_name).slice(0, 120))
+        : [],
+      issued_on: group.map((c) => c.completed_on).sort()[0],
+      audit_id: auditRef.id,
+      updated_at: serverTimestamp(),
+    };
+    for (const token of tokens) {
+      pendingWrites.push({ token, data });
+    }
+  }
+
+  if (pendingWrites.length === 0) return 0;
+
+  const batch = writeBatch(db);
+  batch.set(auditRef, {
+    actor,
+    action: 'actualisation liens certificats',
+    detail: `numéro complet appliqué sur ${pendingWrites.length} lien(s)`,
+    at: serverTimestamp(),
+  });
+  for (const w of pendingWrites.slice(0, 450)) {
+    batch.set(doc(db, 'certificate_links', w.token), w.data);
+  }
+  await batch.commit();
+  return pendingWrites.length;
+}
+
 // ---------- Logo du site ----------
 
 /** Enregistre le logo du site (data URL) ou, avec une chaîne vide, revient à l'écusson d'origine. */
@@ -471,9 +539,54 @@ export async function saveSiteFavicon(faviconDataUrl: string, actor: string): Pr
   batch.set(
     doc(db, 'site_settings', 'branding'),
     { favicon_data_url: faviconDataUrl, audit_id: auditRef.id, updated_at: serverTimestamp() },
-    { merge: true }, // garde le logo
+    { merge: true }, // garde le logo et le titre
   );
   await batch.commit();
+}
+
+/** Enregistre le titre du site ; chaîne vide = titre d'origine. */
+export async function saveSiteTitle(siteTitle: string, actor: string): Promise<void> {
+  const clean = siteTitle.trim().slice(0, 120);
+  const db = getDb();
+  const auditRef = doc(collection(db, 'audit_log'));
+  const batch = writeBatch(db);
+  batch.set(auditRef, {
+    actor,
+    action: 'titre du site',
+    detail: clean ? `nouveau titre : « ${clean} »` : 'retour au titre d’origine',
+    at: serverTimestamp(),
+  });
+  batch.set(
+    doc(db, 'site_settings', 'branding'),
+    { site_title: clean, audit_id: auditRef.id, updated_at: serverTimestamp() },
+    { merge: true }, // garde le logo, l'icône et le domaine
+  );
+  await batch.commit();
+}
+
+/** Enregistre le domaine des liens de vérification des certificats ; chaîne vide = valeur par défaut. */
+export async function saveCertificateBaseUrl(baseUrl: string, actor: string): Promise<string> {
+  const raw = baseUrl.trim();
+  const clean = raw ? cleanCertificateBase(raw) : '';
+  if (raw && !clean) {
+    throw new Error('Le domaine doit commencer par https:// (ex. https://scms.panamamaritimetraining.co).');
+  }
+  const db = getDb();
+  const auditRef = doc(collection(db, 'audit_log'));
+  const batch = writeBatch(db);
+  batch.set(auditRef, {
+    actor,
+    action: 'domaine certificats',
+    detail: clean ? `domaine des liens : ${clean}` : 'retour au domaine par défaut',
+    at: serverTimestamp(),
+  });
+  batch.set(
+    doc(db, 'site_settings', 'branding'),
+    { certificate_base_url: clean, audit_id: auditRef.id, updated_at: serverTimestamp() },
+    { merge: true }, // garde le logo, le titre et l'icône
+  );
+  await batch.commit();
+  return clean;
 }
 
 // ---------- Apparence du portail des certificats ----------

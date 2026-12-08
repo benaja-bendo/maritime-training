@@ -1,32 +1,32 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
-  Clock,
   Copy,
   ExternalLink,
   GraduationCap,
   KeyRound,
-  Layers,
-  Lock,
   Plus,
   RefreshCw,
   Search,
-  ShieldAlert,
-  Trash2,
-  UserCheck,
   Users,
   X,
 } from 'lucide-react';
 import { loadAdminCatalog, listRegistrations } from '@/lib/admin-data';
+import { useCertificateBaseUrl } from '@/lib/branding';
 import { listSavedPedagogicalIndex } from '@/lib/pedagogy-data';
 import {
   createStudentAccess,
+  generateStudentCode,
+  generateStudentPassword,
+  indexStudentAccessKeys,
+  listStudentAccessCredentials,
   listStudentAccessRecords,
   revokeStudentAccess,
   reactivateStudentAccess,
   regenerateStudentAccessToken,
   updateAssignedCourses,
+  updateStudentAccessPassword,
 } from '@/lib/student-access-data';
 import type { Course } from '@/types';
 import type { AdminRegistration } from '@/types/admin';
@@ -36,10 +36,12 @@ import { inputCls } from '@/pages/admin/ui-helpers';
 import { formatDays, formatHours } from '@/lib/format';
 
 export default function AdminStudentAccess({ email }: { email: string }) {
+  const scmsBaseUrl = useCertificateBaseUrl();
   const [catalog, setCatalog] = useState<Course[]>([]);
   const [registrations, setRegistrations] = useState<AdminRegistration[]>([]);
-  const [pedagogyIndex, setPedagogyIndex] = useState<Record<string, any>>({});
+  const [pedagogyIndex, setPedagogyIndex] = useState<Record<string, unknown>>({});
   const [accessList, setAccessList] = useState<StudentAccessRecord[]>([]);
+  const [credentials, setCredentials] = useState<Record<string, string>>({});
 
   // Formulaire d'attribution
   const [isCreating, setIsCreating] = useState(false);
@@ -47,6 +49,8 @@ export default function AdminStudentAccess({ email }: { email: string }) {
   const [studentName, setStudentName] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
   const [studentIdNumber, setStudentIdNumber] = useState('');
+  const [studentCode, setStudentCode] = useState(() => generateStudentCode());
+  const [accessPassword, setAccessPassword] = useState(() => generateStudentPassword());
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
   const [validityDays, setValidityDays] = useState<number | null>(60);
   const [notes, setNotes] = useState('');
@@ -55,27 +59,42 @@ export default function AdminStudentAccess({ email }: { email: string }) {
   const [editingToken, setEditingToken] = useState<string | null>(null);
   const [editCourseIds, setEditCourseIds] = useState<string[]>([]);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const [copiedCredsToken, setCopiedCredsToken] = useState<string | null>(null);
+  const [passwordEditToken, setPasswordEditToken] = useState<string | null>(null);
+  const [passwordDraft, setPasswordDraft] = useState('');
   const [searchFilter, setSearchFilter] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const indexedTokensRef = useRef<Set<string>>(new Set());
 
   // 1. Chargement des données
   const refresh = useCallback(async () => {
     try {
-      const [catState, regs, pIndex, accesses] = await Promise.all([
+      const [catState, regs, pIndex, accesses, creds] = await Promise.all([
         loadAdminCatalog(),
         listRegistrations().catch(() => [] as AdminRegistration[]),
         listSavedPedagogicalIndex().catch(() => ({})),
         listStudentAccessRecords().catch(() => [] as StudentAccessRecord[]),
+        listStudentAccessCredentials().catch(() => ({} as Record<string, string>)),
       ]);
       setCatalog(catState.courses);
       setRegistrations(regs);
       setPedagogyIndex(pIndex);
       setAccessList(accesses);
+      setCredentials(creds);
       setError(null);
+
+      // Indexe automatiquement les accès existants pour la connexion directe sur scms.panamamaritimetraining.co
+      const toIndex = accesses.filter((a) => !indexedTokensRef.current.has(a.token));
+      if (toIndex.length > 0) {
+        toIndex.forEach((a) => indexedTokensRef.current.add(a.token));
+        void indexStudentAccessKeys(toIndex).catch(() => {
+          toIndex.forEach((a) => indexedTokensRef.current.delete(a.token));
+        });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erreur lors du chargement des données.');
     }
@@ -97,6 +116,7 @@ export default function AdminStudentAccess({ email }: { email: string }) {
     setStudentName(`${reg.first_names} ${reg.last_name}`.trim());
     setStudentEmail(reg.email);
     setStudentIdNumber(reg.id_number || '');
+    setStudentCode(reg.reference);
 
     // Coche automatiquement les cours choisis par l'étudiant lors de son inscription
     const regCourseIds = (reg.courses || []).map((c) => c.id);
@@ -114,10 +134,25 @@ export default function AdminStudentAccess({ email }: { email: string }) {
     );
   };
 
+  const resetForm = () => {
+    setSelectedRegRef('');
+    setStudentName('');
+    setStudentEmail('');
+    setStudentIdNumber('');
+    setStudentCode(generateStudentCode());
+    setAccessPassword(generateStudentPassword());
+    setSelectedCourseIds([]);
+    setNotes('');
+  };
+
   // 4. Génération de l'accès sécurisé
   const handleCreateAccess = async () => {
     if (!studentName.trim() || !studentEmail.trim()) {
       setError('Veuillez renseigner le nom et l’email de l’étudiant.');
+      return;
+    }
+    if (!accessPassword.trim()) {
+      setError('Veuillez saisir ou générer un mot de passe pour cet étudiant.');
       return;
     }
     if (selectedCourseIds.length === 0) {
@@ -130,12 +165,14 @@ export default function AdminStudentAccess({ email }: { email: string }) {
     setNotice(null);
 
     try {
-      const record = await createStudentAccess(
+      const { record, password } = await createStudentAccess(
         {
           student_name: studentName,
           student_email: studentEmail,
           student_id_number: studentIdNumber,
           registration_ref: selectedRegRef,
+          student_code: studentCode,
+          password: accessPassword,
           assigned_course_ids: selectedCourseIds,
           expires_in_days: validityDays,
           notes,
@@ -145,7 +182,7 @@ export default function AdminStudentAccess({ email }: { email: string }) {
       );
 
       setNotice(
-        `Accès sécurisé généré avec succès pour ${record.student_name} (Jeton : ${record.token}).`
+        `Accès SCMS généré pour ${record.student_name} — ID étudiant : ${record.student_code || record.student_email} · Mot de passe : ${password}`
       );
       setIsCreating(false);
       resetForm();
@@ -156,29 +193,34 @@ export default function AdminStudentAccess({ email }: { email: string }) {
     setSaving(false);
   };
 
-  const resetForm = () => {
-    setSelectedRegRef('');
-    setStudentName('');
-    setStudentEmail('');
-    setStudentIdNumber('');
-    setSelectedCourseIds([]);
-    setNotes('');
-  };
-
-  // 5. Copie du lien
-  const getFullLink = (token: string) => {
-    const origin = window.location.origin;
-    return `${origin}/learn/${token}`;
-  };
+  // 5. Liens SCMS + copie (sans /learn/<jeton> : le sous-domaine mène directement au portail)
+  const scmsPortalUrl = scmsBaseUrl.replace(/\/+$/, '');
+  const getFullLink = () => scmsPortalUrl;
+  const getFallbackLink = () => `${window.location.origin}/scms`;
 
   const copyLink = (token: string) => {
-    const link = getFullLink(token);
+    const link = getFullLink();
     navigator.clipboard.writeText(link);
     setCopiedToken(token);
     setTimeout(() => setCopiedToken(null), 3000);
   };
 
-  // 6. Révocation / Réactivation / Régénération
+  const copyFullCredentials = (rec: StudentAccessRecord) => {
+    const link = getFullLink();
+    const pw = credentials[rec.token] || '(à définir)';
+    const idLabel = rec.student_code ? `${rec.student_code} ou ${rec.student_email}` : rec.student_email;
+    const text = [
+      `Centre de formation maritime SCMS`,
+      `Lien d’accès : ${link}`,
+      `Nom d'utilisateur : ${idLabel}`,
+      `Mot de passe : ${pw}`,
+    ].join('\n');
+    navigator.clipboard.writeText(text);
+    setCopiedCredsToken(rec.token);
+    setTimeout(() => setCopiedCredsToken(null), 3000);
+  };
+
+  // 6. Révocation / Réactivation / Régénération / Mot de passe
   const handleRevoke = async (token: string) => {
     if (!window.confirm('Voulez-vous vraiment révoquer immédiatement cet accès étudiant ?')) return;
     try {
@@ -209,12 +251,28 @@ export default function AdminStudentAccess({ email }: { email: string }) {
       return;
     }
     try {
-      const newRec = await regenerateStudentAccessToken(oldToken, catalog, email);
-      setNotice(`Nouveau jeton généré : ${newRec.token} (ancien lien désactivé).`);
+      const { record, password } = await regenerateStudentAccessToken(oldToken, catalog, email);
+      setNotice(`Nouveau lien généré : ${record.token} (Mot de passe : ${password}).`);
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erreur lors de la régénération.');
     }
+  };
+
+  const saveNewPassword = async (token: string) => {
+    if (!passwordDraft.trim()) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const savedPw = await updateStudentAccessPassword(token, passwordDraft, email);
+      setNotice(`Mot de passe mis à jour pour ${token} : ${savedPw}`);
+      setPasswordEditToken(null);
+      setPasswordDraft('');
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Impossible de mettre à jour le mot de passe.');
+    }
+    setSaving(false);
   };
 
   // 7. Modification des cours attribués
@@ -246,6 +304,7 @@ export default function AdminStudentAccess({ email }: { email: string }) {
         a.student_name.toLowerCase().includes(q) ||
         a.student_email.toLowerCase().includes(q) ||
         a.token.toLowerCase().includes(q) ||
+        (a.student_code && a.student_code.toLowerCase().includes(q)) ||
         (a.registration_ref && a.registration_ref.toLowerCase().includes(q))
     );
   }, [accessList, searchFilter]);
@@ -256,13 +315,13 @@ export default function AdminStudentAccess({ email }: { email: string }) {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#08182d] p-6 rounded-2xl border border-[#294769] shadow-md">
         <div>
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#e1b936] bg-[#e1b936]/10 px-3 py-1 rounded-full mb-2">
-            <KeyRound className="w-3.5 h-3.5" /> Espace & Liens Étudiants
+            <KeyRound className="w-3.5 h-3.5" /> Portail SCMS &amp; Liens Étudiants
           </div>
           <h1 className="text-2xl font-bold text-white tracking-tight">
-            Attribution des Cours & Accès Étudiant Sécurisé
+            Attribution des Cours &amp; Accès Étudiant Sécurisé
           </h1>
           <p className="text-sm text-slate-300 mt-1 max-w-2xl">
-            Associez un dossier d’inscription, sélectionnez les formations au programme et générez un lien d’accès individuel et protégé pour l’apprenant.
+            Générez l’identifiant étudiant et le mot de passe permettant d’ouvrir uniquement ses cours sur le portail <code className="text-amber-300">{scmsPortalUrl}</code>.
           </p>
         </div>
 
@@ -287,18 +346,17 @@ export default function AdminStudentAccess({ email }: { email: string }) {
           <div className="border-b border-[#294769] pb-4 flex items-center justify-between">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <GraduationCap className="w-5 h-5 text-amber-400" />
-              Générer un nouvel accès étudiant sécurisé
+              Générer un nouvel accès étudiant sécurisé (SCMS)
             </h2>
-            <span className="text-xs text-slate-400">Étape 2 / 2</span>
+            <span className="text-xs text-slate-400">Accès privé protégé par mot de passe</span>
           </div>
 
           {/* 1. Sélection du candidat / dossier */}
           <div className="space-y-4">
             <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-              1. Informations de l’étudiant & Dossier d’inscription
+              1. Informations de l’étudiant &amp; Identifiants de connexion
             </h3>
 
-            {/* Sélecteur de dossiers d'inscription si disponibles */}
             {registrations.length > 0 && (
               <div>
                 <Lbl label="Lier à un dossier d'inscription existant (coche automatiquement ses cours) :">
@@ -320,41 +378,77 @@ export default function AdminStudentAccess({ email }: { email: string }) {
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <Lbl label="Nom complet de l'étudiant *">
+              <Lbl label="Nom complet de l'étudiant *">
+                <input
+                  type="text"
+                  value={studentName}
+                  onChange={(e) => setStudentName(e.target.value)}
+                  className={`${inputCls} w-full`}
+                  placeholder="ex. Jean Dupont"
+                  required
+                />
+              </Lbl>
+              <Lbl label="Adresse e-mail (acceptée en identifiant) *">
+                <input
+                  type="email"
+                  value={studentEmail}
+                  onChange={(e) => setStudentEmail(e.target.value)}
+                  className={`${inputCls} w-full`}
+                  placeholder="ex. etudiant@mail.com"
+                  required
+                />
+              </Lbl>
+              <Lbl label="N° Pièce d'identité / Passeport (facultatif)">
+                <input
+                  type="text"
+                  value={studentIdNumber}
+                  onChange={(e) => setStudentIdNumber(e.target.value)}
+                  className={`${inputCls} w-full`}
+                  placeholder="ex. 09343780"
+                />
+              </Lbl>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <Lbl label="Numéro d’étudiant / ID de connexion *">
+                <div className="flex gap-2">
                   <input
                     type="text"
-                    value={studentName}
-                    onChange={(e) => setStudentName(e.target.value)}
-                    className={`${inputCls} w-full`}
-                    placeholder="ex. Jean Dupont"
-                    required
+                    value={studentCode}
+                    onChange={(e) => setStudentCode(e.target.value)}
+                    className={`${inputCls} flex-1 font-mono`}
+                    placeholder="ex. SCMS-7K9F2M"
                   />
-                </Lbl>
-              </div>
-              <div>
-                <Lbl label="Adresse e-mail *">
-                  <input
-                    type="email"
-                    value={studentEmail}
-                    onChange={(e) => setStudentEmail(e.target.value)}
-                    className={`${inputCls} w-full`}
-                    placeholder="ex. etudiant@mail.com"
-                    required
-                  />
-                </Lbl>
-              </div>
-              <div>
-                <Lbl label="N° Pièce d'identité / Passeport (facultatif)">
+                  <button
+                    type="button"
+                    onClick={() => setStudentCode(generateStudentCode())}
+                    className="btn-secondary !py-2 !px-3 text-xs shrink-0"
+                    title="Générer un nouveau numéro étudiant"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> Générer
+                  </button>
+                </div>
+              </Lbl>
+              <Lbl label="Mot de passe d’accès *">
+                <div className="flex gap-2">
                   <input
                     type="text"
-                    value={studentIdNumber}
-                    onChange={(e) => setStudentIdNumber(e.target.value)}
-                    className={`${inputCls} w-full`}
-                    placeholder="ex. PASS-987654"
+                    value={accessPassword}
+                    onChange={(e) => setAccessPassword(e.target.value)}
+                    className={`${inputCls} flex-1 font-mono`}
+                    placeholder="Mot de passe fourni à l’étudiant"
+                    required
                   />
-                </Lbl>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setAccessPassword(generateStudentPassword())}
+                    className="btn-secondary !py-2 !px-3 text-xs shrink-0"
+                    title="Générer un mot de passe"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> Générer
+                  </button>
+                </div>
+              </Lbl>
             </div>
           </div>
 
@@ -366,7 +460,7 @@ export default function AdminStudentAccess({ email }: { email: string }) {
                   2. Formations attribuées ({selectedCourseIds.length} sélectionnée(s))
                 </h3>
                 <p className="text-xs text-slate-400">
-                  L’étudiant n’aura accès <strong className="text-white">qu’aux cours cochés ci-dessous</strong> dans son espace dédié.
+                  L’étudiant n’aura accès <strong className="text-white">qu’aux cours cochés ci-dessous</strong> après connexion.
                 </p>
               </div>
 
@@ -389,7 +483,6 @@ export default function AdminStudentAccess({ email }: { email: string }) {
               </div>
             </div>
 
-            {/* Grille de sélection des cours avec indicateur de contenu pédagogique */}
             <div className="max-h-64 overflow-y-auto p-3 bg-[#08182d] rounded-xl border border-[#294769] space-y-2">
               {catalog.map((c) => {
                 const isChecked = selectedCourseIds.includes(c.id);
@@ -471,7 +564,6 @@ export default function AdminStudentAccess({ email }: { email: string }) {
             </div>
           </div>
 
-          {/* Bouton de validation */}
           <div className="flex justify-end gap-3 pt-4 border-t border-[#294769]">
             <button
               type="button"
@@ -487,7 +579,7 @@ export default function AdminStudentAccess({ email }: { email: string }) {
               className="btn-primary px-6 py-2.5 text-sm font-bold flex items-center gap-2 shadow-lg"
             >
               <KeyRound className="w-4 h-4" />
-              {saving ? 'Génération en cours...' : 'Générer le lien d’accès unique'}
+              {saving ? 'Génération en cours...' : 'Générer le lien et les accès'}
             </button>
           </div>
         </div>
@@ -502,7 +594,7 @@ export default function AdminStudentAccess({ email }: { email: string }) {
               Accès Étudiants Générés ({filteredAccessList.length})
             </h2>
             <p className="text-xs text-slate-400">
-              Copiez, modifiez les cours autorisés ou révoquez les liens d’accès à tout moment.
+              Copiez le lien SCMS avec l’identifiant et le mot de passe pour les envoyer en privé à l’étudiant.
             </p>
           </div>
 
@@ -510,7 +602,7 @@ export default function AdminStudentAccess({ email }: { email: string }) {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type="text"
-              placeholder="Rechercher par nom, email, jeton..."
+              placeholder="Rechercher par nom, email, ID, jeton..."
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
               className={`${inputCls} pl-9 w-full text-xs`}
@@ -533,9 +625,12 @@ export default function AdminStudentAccess({ email }: { email: string }) {
         ) : (
           <div className="space-y-4">
             {filteredAccessList.map((rec) => {
-              const link = getFullLink(rec.token);
+              const link = getFullLink();
+              const fallback = getFallbackLink();
               const isCopied = copiedToken === rec.token;
+              const isCredsCopied = copiedCredsToken === rec.token;
               const isEditing = editingToken === rec.token;
+              const savedPassword = credentials[rec.token];
 
               return (
                 <div
@@ -548,12 +643,18 @@ export default function AdminStudentAccess({ email }: { email: string }) {
                       : 'bg-[#08182d] border-[#294769]'
                   }`}
                 >
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    {/* Informations étudiant */}
-                    <div className="space-y-1 flex-1">
+                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                    {/* Informations étudiant & identifiants */}
+                    <div className="space-y-2 flex-1">
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span className="font-bold text-white text-base">{rec.student_name}</span>
                         <span className="text-xs text-slate-300">({rec.student_email})</span>
+
+                        {rec.student_code && (
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-800">
+                            ID : {rec.student_code}
+                          </span>
+                        )}
 
                         {rec.registration_ref && (
                           <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-800">
@@ -574,9 +675,9 @@ export default function AdminStudentAccess({ email }: { email: string }) {
                         </span>
                       </div>
 
-                      {/* Lien unique sécurisé */}
-                      <div className="flex items-center gap-2 pt-1">
-                        <code className="text-xs font-mono text-amber-300 bg-[#0e223d] px-2.5 py-1 rounded border border-[#294769] select-all">
+                      {/* Lien SCMS principal + secours */}
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <code className="text-xs font-mono text-amber-300 bg-[#0e223d] px-2.5 py-1 rounded border border-[#294769] select-all break-all">
                           {link}
                         </code>
 
@@ -587,26 +688,101 @@ export default function AdminStudentAccess({ email }: { email: string }) {
                               ? 'bg-emerald-600 text-white'
                               : 'bg-slate-700 hover:bg-slate-600 text-slate-200'
                           }`}
-                          title="Copier le lien complet"
+                          title="Copier le lien SCMS"
                         >
                           {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                          {isCopied ? 'Lien copié !' : 'Copier'}
+                          {isCopied ? 'Copié !' : 'Copier le lien'}
+                        </button>
+
+                        <button
+                          onClick={() => copyFullCredentials(rec)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-bold transition-colors ${
+                            isCredsCopied
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-[#1b64b8] hover:bg-[#155198] text-white'
+                          }`}
+                          title="Copier le message prêt à envoyer (Lien + Identifiant + Mot de passe)"
+                        >
+                          {isCredsCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          {isCredsCopied ? 'Accès copiés !' : 'Copier lien + identifiants'}
                         </button>
 
                         <a
-                          href={link}
+                          href={fallback}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs text-sky-300 hover:text-white bg-sky-950/60 hover:bg-sky-900/60 border border-sky-800/60"
-                          title="Ouvrir l’espace étudiant dans un nouvel onglet"
+                          title="Tester la page de connexion dans un nouvel onglet"
                         >
-                          <ExternalLink className="w-3.5 h-3.5" /> Ouvrir
+                          <ExternalLink className="w-3.5 h-3.5" /> Tester
                         </a>
                       </div>
+
+                      {/* Identifiants & mot de passe */}
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+                        <span>
+                          Identifiant accepté : <strong className="text-white">{rec.student_code || rec.student_email}</strong>
+                          {rec.student_code && rec.student_email ? ` / ${rec.student_email}` : ''}
+                        </span>
+                        <span>·</span>
+                        <span>
+                          Mot de passe :{' '}
+                          {savedPassword ? (
+                            <code className="font-mono text-emerald-300 bg-[#0e223d] px-2 py-0.5 rounded border border-[#294769]">
+                              {savedPassword}
+                            </code>
+                          ) : (
+                            <span className="text-amber-300">
+                              {rec.password_hash ? 'Défini (non visible localement)' : 'Aucun mot de passe défini'}
+                            </span>
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (passwordEditToken === rec.token) {
+                              setPasswordEditToken(null);
+                            } else {
+                              setPasswordEditToken(rec.token);
+                              setPasswordDraft(savedPassword || generateStudentPassword());
+                            }
+                          }}
+                          className="text-sky-300 hover:underline"
+                        >
+                          {passwordEditToken === rec.token ? 'Fermer' : 'Définir / changer le mot de passe'}
+                        </button>
+                      </div>
+
+                      {passwordEditToken === rec.token && (
+                        <div className="flex flex-wrap items-center gap-2 p-3 rounded-lg bg-[#0e223d] border border-[#294769]">
+                          <input
+                            type="text"
+                            value={passwordDraft}
+                            onChange={(e) => setPasswordDraft(e.target.value)}
+                            placeholder="Nouveau mot de passe"
+                            className={`${inputCls} !py-1.5 !px-3 text-xs font-mono max-w-[14rem]`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setPasswordDraft(generateStudentPassword())}
+                            className="btn-secondary !py-1.5 !px-2.5 text-xs"
+                          >
+                            <RefreshCw className="w-3 h-3" /> Générer
+                          </button>
+                          <button
+                            type="button"
+                            disabled={saving || !passwordDraft.trim()}
+                            onClick={() => saveNewPassword(rec.token)}
+                            className="btn-primary !py-1.5 !px-3 text-xs disabled:opacity-50"
+                          >
+                            Enregistrer
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     {/* Actions de gestion */}
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         onClick={() => startEditingCourses(rec)}
                         className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0e223d] text-slate-200 hover:bg-slate-800 border border-[#294769]"

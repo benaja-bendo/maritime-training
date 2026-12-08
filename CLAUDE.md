@@ -1,4 +1,4 @@
-# PANAMA MARITIME TECHNICAL SYSTEM (PMTS)
+# PANAMA MARITIME TRAINING SERVICES (PMTS)
 
 Site web d'une école de formation maritime du Panama (cours STCW / MLC), réalisé pour un client externe.
 Le **site public est en anglais** (depuis le 2026-11-02, anglais britannique comme le catalogue : « Specialised », « programme »). L'espace d'administration `/admin` reste **en français** (outil interne du personnel). Le code (identifiants, types) est en anglais ; les commentaires de code et ce fichier sont en français.
