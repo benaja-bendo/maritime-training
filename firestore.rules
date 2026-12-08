@@ -267,10 +267,29 @@ service cloud.firestore {
       allow list, create, update, delete: if isAdmin();
     }
 
-    // Accès étudiants aux formations
+    // Accès étudiants aux formations (/learn/<jeton>).
+    // Partie publique : lue par toute personne qui a le lien. Elle ne contient que ce que la
+    // page affiche (nom, formations, statut, dates) : tout autre champ est refusé, pour
+    // qu'aucune donnée privée (e-mail, n° de pièce, notes) n'y revienne par erreur.
     match /student_access/{token} {
       allow get: if true;
-      allow list, create, update, delete: if isAdmin();
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && (resource != null || token.matches('PMTS-ACC-[A-HJ-NP-Z2-9]{8}'))
+        && request.resource.data.keys().hasOnly([
+             'token', 'student_name', 'registration_ref', 'assigned_course_ids', 'assigned_courses',
+             'created_at', 'expires_at', 'status', 'updated_at'])
+        && request.resource.data.token == token
+        && text(request.resource.data.student_name, 1, 200)
+        && request.resource.data.status in ['active', 'revoked', 'expired']
+        && request.resource.data.assigned_course_ids is list
+        && request.resource.data.assigned_courses is list;
+    }
+
+    // Partie privée d'un accès étudiant (e-mail, n° de pièce, notes, auteur). Personnel seulement.
+    match /admin_student_access/{token} {
+      allow get, list, create, update: if isAdmin();
+      allow delete: if false;
     }
 
     // Index de recherche d'un accès étudiant par identifiant haché (SHA-256), sans exposer de liste.

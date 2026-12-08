@@ -21,7 +21,7 @@ import {
   verifyStudentCredentials,
 } from '@/lib/student-access-data';
 import { loadCoursePedagogicalContent } from '@/lib/pedagogy-data';
-import type { StudentAccessRecord } from '@/types/student-access';
+import type { StudentAccessPublic } from '@/types/student-access';
 import type { CoursePedagogicalContent } from '@/types/pedagogy';
 import { formatDays, formatHours } from '@/lib/format';
 import { SITE } from '@/config/site';

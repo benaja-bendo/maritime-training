@@ -43,7 +43,27 @@ export default function AdminApp() {
     meta.name = 'robots';
     meta.content = 'noindex,nofollow';
     document.head.appendChild(meta);
-    return () => meta.remove();
+    // L'administration est en français alors que le site public est déclaré en anglais
+    // (index.html, lang="en"). Sans ceci, la traduction automatique du navigateur (Firefox,
+    // Chrome) traduit la page et modifie le DOM à l'insu de React, qui plante alors au
+    // premier changement d'affichage (page blanche « Node.removeChild », constaté le 2026-12-07
+    // à l'enregistrement d'un certificat).
+    const html = document.documentElement;
+    const prevLang = html.lang;
+    html.lang = 'fr';
+    html.setAttribute('translate', 'no');
+    html.classList.add('notranslate');
+    const google = document.createElement('meta');
+    google.name = 'google';
+    google.content = 'notranslate';
+    document.head.appendChild(google);
+    return () => {
+      meta.remove();
+      google.remove();
+      html.lang = prevLang;
+      html.removeAttribute('translate');
+      html.classList.remove('notranslate');
+    };
   }, []);
 
   useEffect(() => {

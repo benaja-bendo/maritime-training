@@ -1,6 +1,15 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      // Administration (/admin, en français) : pas de traduction automatique du navigateur,
+      // qui modifie le DOM et fait planter React (page blanche). Voir AdminApp.tsx.
+      if (location.pathname.indexOf('/admin') === 0) {
+        document.documentElement.lang = 'fr';
+        document.documentElement.setAttribute('translate', 'no');
+        document.documentElement.className += ' notranslate';
+      }
+    </script>
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png?v=2" />

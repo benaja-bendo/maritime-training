@@ -22,6 +22,7 @@ import {
   indexStudentAccessKeys,
   listStudentAccessCredentials,
   listStudentAccessRecords,
+  migrateLegacyStudentAccess,
   revokeStudentAccess,
   reactivateStudentAccess,
   regenerateStudentAccessToken,
@@ -339,6 +340,22 @@ export default function AdminStudentAccess({ email }: { email: string }) {
 
       {error && <ErrorBox>{error}</ErrorBox>}
       {notice && <NoticeBox>{notice}</NoticeBox>}
+
+      {legacyTokens.length > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/40 text-amber-200 text-sm px-4 py-3 rounded-lg">
+          <span className="flex items-start gap-2">
+            <ShieldAlert className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            {legacyTokens.length} accès créé(s) avant la mise à jour laissent encore l’e-mail, le numéro de pièce et les notes lisibles par toute personne qui a le lien. La mise en conformité les déplace dans l’espace réservé au personnel, sans changer les liens.
+          </span>
+          <button
+            onClick={handleMigrate}
+            disabled={migrating}
+            className="btn-primary px-3 py-2 text-xs font-bold whitespace-nowrap self-start sm:self-auto"
+          >
+            {migrating ? 'Mise en conformité…' : 'Mettre en conformité'}
+          </button>
+        </div>
+      )}
 
       {/* ─── FORMULAIRE D'ATTRIBUTION & GÉNÉRATION DE LIEN ─── */}
       {isCreating && (

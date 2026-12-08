@@ -13,10 +13,34 @@ import { getDb, isFirebaseConfigured } from '@/lib/firebase';
 import type { Course } from '@/types';
 import type {
   CreateStudentAccessInput,
+  StudentAccessPrivate,
+  StudentAccessPublic,
   StudentAccessRecord,
 } from '@/types/student-access';
 import { calculateCalibratedHours } from '@/lib/pedagogy-generator';
 import { listSavedPedagogicalIndex } from '@/lib/pedagogy-data';
+
+// Deux collections Firestore pour un même accès (même identifiant : le jeton) :
+// - `student_access/{token}` : partie publique, lue par la page /learn/<token> ;
+// - `admin_student_access/{token}` : e-mail, n° de pièce, notes, auteur. Personnel seulement.
+const PUBLIC_COLLECTION = 'student_access';
+const PRIVATE_COLLECTION = 'admin_student_access';
+
+// Champs qu'un ancien document public (créé avant la séparation) peut encore contenir.
+const PRIVATE_KEYS = [
+  'id',
+  'student_email',
+  'student_id_number',
+  'student_code',
+  'created_by',
+  'notes',
+  'last_accessed_at',
+  'updated_by',
+  'revoked_at',
+  'revoked_by',
+  'reactivated_at',
+  'reactivated_by',
+] as const;
 
 const STORAGE_PREFIX = 'pmts_access_';
 const STORAGE_INDEX = 'pmts_access_index';
@@ -176,6 +200,34 @@ function saveLocalCredential(token: string, password: string) {
   }
 }
 
+function pickPublic(r: StudentAccessPublic): StudentAccessPublic {
+  return {
+    token: r.token,
+    student_name: r.student_name,
+    registration_ref: r.registration_ref || '',
+    assigned_course_ids: r.assigned_course_ids || [],
+    assigned_courses: r.assigned_courses || [],
+    created_at: r.created_at,
+    expires_at: r.expires_at ?? null,
+    status: r.status,
+  };
+}
+
+function pickPrivate(r: Partial<StudentAccessPrivate>): StudentAccessPrivate {
+  return {
+    id: r.id || crypto.randomUUID(),
+    student_email: r.student_email || '',
+    student_id_number: r.student_id_number || '',
+    student_code: r.student_code || '',
+    created_by: r.created_by || '',
+    notes: r.notes || '',
+  };
+}
+
+function hasPrivateFields(data: Record<string, unknown>): boolean {
+  return PRIVATE_KEYS.some((k) => k in data);
+}
+
 /**
  * Construit le résumé des formations attribuées
  */
@@ -202,6 +254,8 @@ async function buildAssignedSummaries(
   });
 }
 
+// Cache local : sert de secours hors ligne. Il ne contient des données privées que dans le
+// navigateur du personnel ; la page /learn n'y enregistre que la partie publique.
 function getLocalRecords(): StudentAccessRecord[] {
   try {
     const raw = localStorage.getItem(STORAGE_INDEX);
@@ -211,7 +265,8 @@ function getLocalRecords(): StudentAccessRecord[] {
     for (const t of tokens) {
       const item = localStorage.getItem(`${STORAGE_PREFIX}${t}`);
       if (item) {
-        records.push(JSON.parse(item));
+        const parsed = JSON.parse(item);
+        records.push({ ...pickPrivate(parsed), ...pickPublic(parsed) });
       }
     }
     return records;
@@ -220,7 +275,7 @@ function getLocalRecords(): StudentAccessRecord[] {
   }
 }
 
-function saveLocalRecord(record: StudentAccessRecord) {
+function saveLocalRecord(record: StudentAccessPublic | StudentAccessRecord) {
   try {
     localStorage.setItem(`${STORAGE_PREFIX}${record.token}`, JSON.stringify(record));
     const raw = localStorage.getItem(STORAGE_INDEX);
@@ -232,6 +287,27 @@ function saveLocalRecord(record: StudentAccessRecord) {
   } catch (e) {
     console.warn('Erreur cache local accès étudiant :', e);
   }
+}
+
+/**
+ * Écrit les deux parties d'un accès dans un même lot (tout ou rien).
+ * La partie publique est remplacée entièrement : aucun ancien champ privé n'y reste.
+ */
+async function writeRecord(record: StudentAccessRecord, extraPrivate: Record<string, unknown> = {}) {
+  saveLocalRecord(record);
+  if (!isFirebaseConfigured) return;
+  const db = getDb();
+  const batch = writeBatch(db);
+  batch.set(doc(db, PUBLIC_COLLECTION, record.token), {
+    ...pickPublic(record),
+    updated_at: new Date().toISOString(),
+  });
+  batch.set(
+    doc(db, PRIVATE_COLLECTION, record.token),
+    { ...pickPrivate(record), ...extraPrivate },
+    { merge: true },
+  );
+  await batch.commit();
 }
 
 /**
@@ -345,20 +421,39 @@ export async function updateStudentAccessPassword(
   return plain;
 }
 
+export interface StudentAccessList {
+  records: StudentAccessRecord[];
+  /** Accès créés avant la séparation, dont le document public contient encore des données privées. */
+  legacyTokens: string[];
+}
+
 /**
- * Liste tous les accès étudiants générés
+ * Liste tous les accès étudiants générés (personnel seulement)
  */
-export async function listStudentAccessRecords(): Promise<StudentAccessRecord[]> {
+export async function listStudentAccessRecords(): Promise<StudentAccessList> {
   const localList = getLocalRecords();
   const map = new Map<string, StudentAccessRecord>(localList.map((r) => [r.token, r]));
+  const legacyTokens: string[] = [];
 
   if (isFirebaseConfigured) {
     try {
-      const snap = await getDocs(
-        query(collection(getDb(), 'student_access'), orderBy('created_at', 'desc'))
-      );
-      snap.forEach((d) => {
-        const item = d.data() as StudentAccessRecord;
+      const db = getDb();
+      const [pubSnap, privSnap] = await Promise.all([
+        getDocs(query(collection(db, PUBLIC_COLLECTION), orderBy('created_at', 'desc'))),
+        getDocs(collection(db, PRIVATE_COLLECTION)),
+      ]);
+      const privates = new Map<string, Record<string, unknown>>();
+      privSnap.forEach((d) => privates.set(d.id, d.data()));
+
+      pubSnap.forEach((d) => {
+        const data = d.data();
+        if (hasPrivateFields(data)) legacyTokens.push(d.id);
+        // La partie privée l'emporte ; à défaut (ancien document), on lit le document public.
+        const priv = privates.get(d.id) ?? data;
+        const item: StudentAccessRecord = {
+          ...pickPrivate(priv as Partial<StudentAccessPrivate>),
+          ...pickPublic({ ...(data as StudentAccessPublic), token: d.id }),
+        };
         map.set(item.token, item);
         saveLocalRecord(item);
       });
@@ -367,22 +462,51 @@ export async function listStudentAccessRecords(): Promise<StudentAccessRecord[]>
     }
   }
 
-  return Array.from(map.values()).sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  );
+  const records = Array.from(map.values())
+    .map(checkExpiration)
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  return { records, legacyTokens };
 }
 
 /**
- * Récupère un accès étudiant par son token unique (utilisé par l'espace étudiant)
+ * Déplace les données privées des anciens accès vers `admin_student_access` et réécrit
+ * leur document public sans ces données. Le jeton (et donc le lien de l'étudiant) ne change pas.
  */
-export async function getStudentAccessByToken(token: string): Promise<StudentAccessRecord | null> {
+export async function migrateLegacyStudentAccess(tokens: string[]): Promise<number> {
+  if (!isFirebaseConfigured || tokens.length === 0) return 0;
+  const db = getDb();
+  let done = 0;
+  for (const token of tokens) {
+    const snap = await getDoc(doc(db, PUBLIC_COLLECTION, token));
+    if (!snap.exists()) continue;
+    const data = snap.data();
+    if (!hasPrivateFields(data)) continue;
+
+    const batch = writeBatch(db);
+    batch.set(doc(db, PUBLIC_COLLECTION, token), {
+      ...pickPublic({ ...(data as StudentAccessPublic), token }),
+      updated_at: new Date().toISOString(),
+    });
+    const priv: Record<string, unknown> = {};
+    for (const k of PRIVATE_KEYS) if (k in data) priv[k] = data[k];
+    batch.set(doc(db, PRIVATE_COLLECTION, token), priv, { merge: true });
+    await batch.commit();
+    done += 1;
+  }
+  return done;
+}
+
+/**
+ * Récupère la partie publique d'un accès par son jeton (page /learn).
+ */
+export async function getStudentAccessByToken(token: string): Promise<StudentAccessPublic | null> {
   const cleanToken = token.trim();
 
   if (isFirebaseConfigured) {
     try {
-      const snap = await getDoc(doc(getDb(), 'student_access', cleanToken));
+      const snap = await getDoc(doc(getDb(), PUBLIC_COLLECTION, cleanToken));
       if (snap.exists()) {
-        const record = snap.data() as StudentAccessRecord;
+        const record = pickPublic({ ...(snap.data() as StudentAccessPublic), token: cleanToken });
         saveLocalRecord(record);
         return checkExpiration(record);
       }
@@ -394,8 +518,7 @@ export async function getStudentAccessByToken(token: string): Promise<StudentAcc
   try {
     const raw = localStorage.getItem(`${STORAGE_PREFIX}${cleanToken}`);
     if (raw) {
-      const record = JSON.parse(raw) as StudentAccessRecord;
-      return checkExpiration(record);
+      return checkExpiration(pickPublic(JSON.parse(raw) as StudentAccessPublic));
     }
   } catch {
     // ignore
@@ -404,7 +527,30 @@ export async function getStudentAccessByToken(token: string): Promise<StudentAcc
   return null;
 }
 
-function checkExpiration(record: StudentAccessRecord): StudentAccessRecord {
+/**
+ * Récupère un accès complet (parties publique et privée). Personnel seulement.
+ */
+async function getFullRecord(token: string): Promise<StudentAccessRecord> {
+  const cleanToken = token.trim();
+  if (isFirebaseConfigured) {
+    const db = getDb();
+    const [pub, priv] = await Promise.all([
+      getDoc(doc(db, PUBLIC_COLLECTION, cleanToken)),
+      getDoc(doc(db, PRIVATE_COLLECTION, cleanToken)),
+    ]);
+    if (!pub.exists()) throw new Error('Accès introuvable.');
+    const pubData = pub.data();
+    return {
+      ...pickPrivate((priv.exists() ? priv.data() : pubData) as Partial<StudentAccessPrivate>),
+      ...pickPublic({ ...(pubData as StudentAccessPublic), token: cleanToken }),
+    };
+  }
+  const local = getLocalRecords().find((r) => r.token === cleanToken);
+  if (!local) throw new Error('Accès introuvable.');
+  return local;
+}
+
+function checkExpiration<T extends StudentAccessPublic>(record: T): T {
   if (record.status === 'active' && record.expires_at) {
     if (new Date(record.expires_at).getTime() < Date.now()) {
       return { ...record, status: 'expired' };
@@ -422,84 +568,34 @@ export async function updateAssignedCourses(
   catalog: Course[],
   actorEmail: string
 ): Promise<void> {
-  const current = await getStudentAccessByToken(token);
-  if (!current) throw new Error('Accès introuvable.');
-
+  const current = await getFullRecord(token);
   const updatedSummaries = await buildAssignedSummaries(newCourseIds, catalog);
-  const updated: StudentAccessRecord = {
-    ...current,
-    assigned_course_ids: newCourseIds,
-    assigned_courses: updatedSummaries,
-  };
-
-  saveLocalRecord(updated);
-
-  if (isFirebaseConfigured) {
-    try {
-      await updateDoc(doc(getDb(), 'student_access', token), {
-        assigned_course_ids: newCourseIds,
-        assigned_courses: updatedSummaries,
-        updated_at: new Date().toISOString(),
-        updated_by: actorEmail,
-      });
-    } catch (err) {
-      console.warn('Erreur mise à jour Firestore student_access :', err);
-    }
-  }
+  await writeRecord(
+    { ...current, assigned_course_ids: newCourseIds, assigned_courses: updatedSummaries },
+    { updated_at: new Date().toISOString(), updated_by: actorEmail },
+  );
 }
 
 /**
  * Révoque un accès étudiant
  */
 export async function revokeStudentAccess(token: string, actorEmail: string): Promise<void> {
-  const current = await getStudentAccessByToken(token);
-  if (!current) throw new Error('Accès introuvable.');
-
-  const updated: StudentAccessRecord = {
-    ...current,
-    status: 'revoked',
-  };
-
-  saveLocalRecord(updated);
-
-  if (isFirebaseConfigured) {
-    try {
-      await updateDoc(doc(getDb(), 'student_access', token), {
-        status: 'revoked',
-        revoked_at: new Date().toISOString(),
-        revoked_by: actorEmail,
-      });
-    } catch (err) {
-      console.warn('Erreur révocation Firestore student_access :', err);
-    }
-  }
+  const current = await getFullRecord(token);
+  await writeRecord(
+    { ...current, status: 'revoked' },
+    { revoked_at: new Date().toISOString(), revoked_by: actorEmail },
+  );
 }
 
 /**
  * Réactive un accès étudiant révoqué
  */
 export async function reactivateStudentAccess(token: string, actorEmail: string): Promise<void> {
-  const current = await getStudentAccessByToken(token);
-  if (!current) throw new Error('Accès introuvable.');
-
-  const updated: StudentAccessRecord = {
-    ...current,
-    status: 'active',
-  };
-
-  saveLocalRecord(updated);
-
-  if (isFirebaseConfigured) {
-    try {
-      await updateDoc(doc(getDb(), 'student_access', token), {
-        status: 'active',
-        reactivated_at: new Date().toISOString(),
-        reactivated_by: actorEmail,
-      });
-    } catch (err) {
-      console.warn('Erreur réactivation Firestore student_access :', err);
-    }
-  }
+  const current = await getFullRecord(token);
+  await writeRecord(
+    { ...current, status: 'active' },
+    { reactivated_at: new Date().toISOString(), reactivated_by: actorEmail },
+  );
 }
 
 /**
