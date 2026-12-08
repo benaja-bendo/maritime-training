@@ -187,7 +187,7 @@ service cloud.firestore {
       allow get: if id == 'branding';
       allow create, update: if isAdmin()
         && id == 'branding'
-        && request.resource.data.keys().hasOnly(['logo_data_url', 'favicon_data_url', 'audit_id', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['logo_data_url', 'favicon_data_url', 'site_title', 'certificate_base_url', 'audit_id', 'updated_at'])
         && request.resource.data.get('logo_data_url', '') is string
         && request.resource.data.get('logo_data_url', '').size() <= 300000
         && (request.resource.data.get('logo_data_url', '') == ''
@@ -197,6 +197,12 @@ service cloud.firestore {
         && request.resource.data.get('favicon_data_url', '').size() <= 20000
         && (request.resource.data.get('favicon_data_url', '') == ''
             || request.resource.data.get('favicon_data_url', '').matches('data:image/png;base64,.*'))
+        && request.resource.data.get('site_title', '') is string
+        && request.resource.data.get('site_title', '').size() <= 120
+        && request.resource.data.get('certificate_base_url', '') is string
+        && request.resource.data.get('certificate_base_url', '').size() <= 200
+        && (request.resource.data.get('certificate_base_url', '') == ''
+            || request.resource.data.get('certificate_base_url', '').matches('https://.*'))
         && hasAudit(request.resource.data);
       allow list, delete: if false;
     }
@@ -220,7 +226,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['full_name', 'id_masked', 'certificate_number', 'course_name', 'courses', 'issued_on', 'audit_id', 'updated_at'])
         && courseList(request.resource.data.get('courses', []))
         && text(request.resource.data.full_name, 1, 200)
-        && text(request.resource.data.id_masked, 0, 12)
+        && text(request.resource.data.id_masked, 0, 40)
         && text(request.resource.data.certificate_number, 1, 80)
         && text(request.resource.data.issued_on, 10, 10)
         && hasAudit(request.resource.data);
@@ -284,6 +290,18 @@ service cloud.firestore {
     match /admin_student_access/{token} {
       allow get, list, create, update: if isAdmin();
       allow delete: if false;
+    }
+
+    // Index de recherche d'un accès étudiant par identifiant haché (SHA-256), sans exposer de liste.
+    match /student_access_keys/{key} {
+      allow get: if key.matches('[0-9a-f]{64}');
+      allow create, update, delete: if isAdmin();
+      allow list: if false;
+    }
+
+    // Mots de passe des accès étudiants (lisibles uniquement par l'administration)
+    match /admin_student_credentials/{token} {
+      allow read, write: if isAdmin();
     }
 
     // Tout le reste est fermé.

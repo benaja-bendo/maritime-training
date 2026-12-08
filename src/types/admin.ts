@@ -23,6 +23,8 @@ export interface AdminCertificate {
   bundle: string;
   /** Jeton aléatoire du lien public /certificate/<jeton> (créé à la publication). */
   link_token: string;
+  /** Lien de redirection personnalisé (facultatif) remplaçant le lien généré par défaut. */
+  custom_link_url?: string;
   /** Anciens jetons encore valides (BST regroupé sur un lien commun) : ils affichent le même groupe. */
   link_aliases: string[];
   /** Ancien numéro, gardé lors du passage au nouveau format (permet d'annuler). */

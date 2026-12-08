@@ -5,6 +5,8 @@ import {
   getDocs,
   orderBy,
   query,
+  setDoc,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import { getDb, isFirebaseConfigured } from '@/lib/firebase';
@@ -42,14 +44,160 @@ const PRIVATE_KEYS = [
 
 const STORAGE_PREFIX = 'pmts_access_';
 const STORAGE_INDEX = 'pmts_access_index';
+const CRED_STORAGE_KEY = 'pmts_access_creds_v1';
 
 // Alphabet lisible sans caractères ambigus (pas de 0, O, 1, I)
 const TOKEN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+function randomCode(len: number): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(len));
+  return Array.from(bytes, (b) => TOKEN_ALPHABET[b % TOKEN_ALPHABET.length]).join('');
+}
+
 export function generateAccessToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(8));
-  const code = Array.from(bytes, (b) => TOKEN_ALPHABET[b % TOKEN_ALPHABET.length]).join('');
-  return `PMTS-ACC-${code}`;
+  return `PMTS-ACC-${randomCode(8)}`;
+}
+
+export function generateStudentCode(): string {
+  return `SCMS-${randomCode(6)}`;
+}
+
+export function generateStudentPassword(): string {
+  return randomCode(8);
+}
+
+/** Empreinte SHA-256 hexadécimale d'un texte. */
+export async function hashAccessPassword(password: string): Promise<string> {
+  const encoded = new TextEncoder().encode(password.trim());
+  const buf = await crypto.subtle.digest('SHA-256', encoded);
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Clé de recherche publique d'un accès étudiant (SHA-256 de l'identifiant normalisé). */
+export async function studentLoginKey(username: string): Promise<string> {
+  const clean = username.trim().toLowerCase();
+  const encoded = new TextEncoder().encode(`student_login:${clean}`);
+  const buf = await crypto.subtle.digest('SHA-256', encoded);
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function acceptedIdentifiers(record: StudentAccessRecord): string[] {
+  return [
+    record.student_email,
+    record.student_code,
+    record.registration_ref,
+    record.student_id_number,
+    record.token,
+  ]
+    .map((v) => (v ?? '').trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/** Vérifie l'identifiant (email, numéro d'étudiant, dossier ou pièce) et le mot de passe. */
+export async function verifyStudentCredentials(
+  record: StudentAccessRecord,
+  usernameInput: string,
+  passwordInput: string,
+): Promise<boolean> {
+  const u = usernameInput.trim().toLowerCase();
+  if (!u) return false;
+  if (!acceptedIdentifiers(record).includes(u)) return false;
+
+  if (!record.password_hash) return true;
+  const pw = passwordInput.trim();
+  if (!pw) return false;
+  const hash = await hashAccessPassword(pw);
+  return hash === record.password_hash;
+}
+
+/** Enregistre les clés d'identifiant (SHA-256) pour permettre la connexion directe sans /learn/<jeton>. */
+export async function indexStudentAccessKeys(records: StudentAccessRecord[]): Promise<void> {
+  if (!isFirebaseConfigured || records.length === 0) return;
+  const db = getDb();
+  const entries: { key: string; token: string }[] = [];
+  for (const rec of records) {
+    if (rec.status === 'revoked') continue;
+    const ids = [...new Set(acceptedIdentifiers(rec))];
+    const hashes = await Promise.all(ids.map((id) => studentLoginKey(id)));
+    for (const key of hashes) {
+      entries.push({ key, token: rec.token });
+    }
+  }
+  for (let i = 0; i < entries.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const item of entries.slice(i, i + 400)) {
+      batch.set(doc(db, 'student_access_keys', item.key), { token: item.token });
+    }
+    await batch.commit();
+  }
+}
+
+/** Recherche et vérifie un étudiant directement par son identifiant + mot de passe (sans jeton dans l'URL). */
+export async function loginStudentWithoutToken(
+  username: string,
+  password: string,
+): Promise<{ record: StudentAccessRecord } | { error: string }> {
+  const cleanUser = username.trim().toLowerCase();
+  if (!cleanUser) {
+    return { error: 'Please enter your username.' };
+  }
+
+  let record: StudentAccessRecord | null = null;
+  if (isFirebaseConfigured) {
+    try {
+      const key = await studentLoginKey(cleanUser);
+      const alias = await getDoc(doc(getDb(), 'student_access_keys', key));
+      const token = alias.exists() ? (alias.data() as { token?: unknown }).token : null;
+      if (typeof token === 'string' && token) {
+        record = await getStudentAccessByToken(token);
+      }
+    } catch (err) {
+      console.warn('Recherche student_access_keys indisponible :', err);
+    }
+  }
+
+  if (!record) {
+    const localMatch = getLocalRecords().find(
+      (r) => r.status !== 'revoked' && acceptedIdentifiers(r).includes(cleanUser),
+    );
+    if (localMatch) record = checkExpiration(localMatch);
+  }
+
+  if (!record) {
+    return { error: 'Invalid username or password.' };
+  }
+  if (record.status === 'revoked') {
+    return { error: 'This access has been revoked by the administration.' };
+  }
+  if (record.status === 'expired') {
+    return { error: 'This access has expired.' };
+  }
+
+  const ok = await verifyStudentCredentials(record, username, password);
+  if (!ok) {
+    return { error: 'Invalid username or password.' };
+  }
+  return { record };
+}
+
+function getLocalCredentials(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(CRED_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveLocalCredential(token: string, password: string) {
+  try {
+    const current = getLocalCredentials();
+    if (password) current[token] = password;
+    else delete current[token];
+    localStorage.setItem(CRED_STORAGE_KEY, JSON.stringify(current));
+  } catch {
+    // sans conséquence
+  }
 }
 
 function pickPublic(r: StudentAccessPublic): StudentAccessPublic {
@@ -169,8 +317,11 @@ export async function createStudentAccess(
   input: CreateStudentAccessInput,
   catalog: Course[],
   actorEmail: string
-): Promise<StudentAccessRecord> {
+): Promise<{ record: StudentAccessRecord; password: string }> {
   const token = generateAccessToken();
+  const studentCode = input.student_code?.trim() || generateStudentCode();
+  const plainPassword = input.password?.trim() || generateStudentPassword();
+  const passwordHash = await hashAccessPassword(plainPassword);
   const now = new Date();
   let expiresAt: string | null = null;
 
@@ -188,7 +339,8 @@ export async function createStudentAccess(
     student_email: input.student_email.trim().toLowerCase(),
     student_id_number: input.student_id_number?.trim() || '',
     registration_ref: input.registration_ref?.trim() || '',
-    student_code: input.student_code?.trim() || '',
+    student_code: studentCode,
+    password_hash: passwordHash,
     assigned_course_ids: input.assigned_course_ids,
     assigned_courses: assignedSummaries,
     created_at: now.toISOString(),
@@ -198,8 +350,75 @@ export async function createStudentAccess(
     notes: input.notes?.trim() || '',
   };
 
-  await writeRecord(record);
-  return record;
+  saveLocalRecord(record);
+  saveLocalCredential(token, plainPassword);
+
+  if (isFirebaseConfigured) {
+    try {
+      await setDoc(doc(getDb(), 'student_access', token), record);
+      await setDoc(doc(getDb(), 'admin_student_credentials', token), {
+        password: plainPassword,
+        student_code: studentCode,
+        updated_at: now.toISOString(),
+        updated_by: actorEmail || 'admin',
+      });
+      await indexStudentAccessKeys([record]);
+    } catch (err) {
+      console.warn('Avertissement Firestore student_access (sauvegardé localement) :', err);
+    }
+  }
+
+  return { record, password: plainPassword };
+}
+
+/** Lit les mots de passe stockés pour l'administration (privés). */
+export async function listStudentAccessCredentials(): Promise<Record<string, string>> {
+  const creds = getLocalCredentials();
+  if (isFirebaseConfigured) {
+    try {
+      const snap = await getDocs(collection(getDb(), 'admin_student_credentials'));
+      snap.forEach((d) => {
+        const pw = (d.data() as { password?: unknown }).password;
+        if (typeof pw === 'string' && pw) {
+          creds[d.id] = pw;
+          saveLocalCredential(d.id, pw);
+        }
+      });
+    } catch (err) {
+      console.warn('Lecture admin_student_credentials indisponible :', err);
+    }
+  }
+  return creds;
+}
+
+/** Met à jour (ou réinitialise) le mot de passe d'un accès étudiant existant. */
+export async function updateStudentAccessPassword(
+  token: string,
+  newPassword: string,
+  actorEmail: string,
+): Promise<string> {
+  const plain = newPassword.trim() || generateStudentPassword();
+  const hash = await hashAccessPassword(plain);
+  const current = await getStudentAccessByToken(token);
+  if (current) {
+    saveLocalRecord({ ...current, password_hash: hash });
+  }
+  saveLocalCredential(token, plain);
+
+  if (isFirebaseConfigured) {
+    await updateDoc(doc(getDb(), 'student_access', token), {
+      password_hash: hash,
+      updated_at: new Date().toISOString(),
+      updated_by: actorEmail,
+    });
+    await setDoc(doc(getDb(), 'admin_student_credentials', token), {
+      password: plain,
+      student_code: current?.student_code ?? '',
+      updated_at: new Date().toISOString(),
+      updated_by: actorEmail,
+    });
+  }
+  return plain;
 }
 
 export interface StudentAccessList {
@@ -283,7 +502,6 @@ export async function migrateLegacyStudentAccess(tokens: string[]): Promise<numb
 export async function getStudentAccessByToken(token: string): Promise<StudentAccessPublic | null> {
   const cleanToken = token.trim();
 
-  // 1. Essai Firestore
   if (isFirebaseConfigured) {
     try {
       const snap = await getDoc(doc(getDb(), PUBLIC_COLLECTION, cleanToken));
@@ -297,7 +515,6 @@ export async function getStudentAccessByToken(token: string): Promise<StudentAcc
     }
   }
 
-  // 2. Repli local
   try {
     const raw = localStorage.getItem(`${STORAGE_PREFIX}${cleanToken}`);
     if (raw) {
@@ -388,13 +605,13 @@ export async function regenerateStudentAccessToken(
   oldToken: string,
   catalog: Course[],
   actorEmail: string
-): Promise<StudentAccessRecord> {
-  const old = await getFullRecord(oldToken);
+): Promise<{ record: StudentAccessRecord; password: string }> {
+  const old = await getStudentAccessByToken(oldToken);
+  if (!old) throw new Error('Accès introuvable.');
 
-  // 1. Révoque l'ancien
+  const creds = getLocalCredentials();
   await revokeStudentAccess(oldToken, actorEmail);
 
-  // 2. Crée le nouveau token
   return createStudentAccess(
     {
       student_name: old.student_name,
@@ -402,6 +619,7 @@ export async function regenerateStudentAccessToken(
       student_id_number: old.student_id_number,
       registration_ref: old.registration_ref,
       student_code: old.student_code,
+      password: creds[oldToken],
       assigned_course_ids: old.assigned_course_ids,
       notes: old.notes,
     },

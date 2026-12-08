@@ -1,9 +1,18 @@
-import { useState } from 'react';
-import { RotateCcw, Save, Upload } from 'lucide-react';
-import { saveSiteFavicon, saveSiteLogo } from '@/lib/admin-data';
-import { DEFAULT_LOGO, publishFavicon, publishLogo, useLogoUrl } from '@/lib/branding';
+import { useEffect, useState } from 'react';
+import { RotateCcw, Save, Type, Upload } from 'lucide-react';
+import { saveSiteFavicon, saveSiteLogo, saveSiteTitle } from '@/lib/admin-data';
+import {
+  DEFAULT_LOGO,
+  DEFAULT_TITLE,
+  publishFavicon,
+  publishLogo,
+  publishTitle,
+  useLogoUrl,
+  useSiteTitle,
+} from '@/lib/branding';
 import { prepareFavicon, prepareLogo, PhotoError } from '@/lib/image';
 import { ErrorBox, NoticeBox } from '@/pages/admin/ui';
+import { inputCls } from '@/pages/admin/ui-helpers';
 
 // Logo du site : remplacé partout (en-tête, pied de page, admin, page de certificat).
 // L'icône d'onglet (favicon) et l'image de partage restent les fichiers d'origine.
@@ -109,7 +118,102 @@ export default function AdminLogo({ email }: { email: string }) {
         </p>
       </div>
 
+      <TitleCard email={email} />
       <FaviconCard email={email} />
+    </div>
+  );
+}
+
+// Titre du site (onglet du navigateur, en-tête, pied de page et pages publiques).
+function TitleCard({ email }: { email: string }) {
+  const current = useSiteTitle();
+  const [draft, setDraft] = useState(current);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraft(current);
+  }, [current]);
+
+  const cleaned = draft.trim();
+  const dirty = cleaned !== current;
+
+  const save = async (value: string) => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await saveSiteTitle(value, email);
+      publishTitle(value);
+      setNotice(value ? 'Nouveau titre enregistré : il est visible sur tout le site.' : 'Le titre d’origine est rétabli.');
+    } catch {
+      setError('Enregistrement impossible. Vérifiez votre connexion et réessayez.');
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="card p-6 space-y-4">
+      <div>
+        <h2 className="font-semibold text-white flex items-center gap-2">
+          <Type className="w-4 h-4 text-[#e1b936]" /> Modifier le nom du site web
+        </h2>
+        <p className="mt-1 text-sm text-slate-400">
+          Le nom choisi remplace celui affiché dans l’onglet du navigateur, l’en-tête, le pied de page et les
+          pages publiques (y compris « Issued by … » sur la vérification des certificats).
+        </p>
+      </div>
+      {error && <ErrorBox>{error}</ErrorBox>}
+      {notice && <NoticeBox>{notice}</NoticeBox>}
+      <label className="block">
+        <span className="block text-xs font-medium text-slate-300 mb-1">Nom du site web</span>
+        <input
+          type="text"
+          maxLength={120}
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setNotice(null);
+          }}
+          placeholder={DEFAULT_TITLE}
+          className={inputCls}
+        />
+      </label>
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          disabled={busy || !dirty || !cleaned}
+          onClick={() => cleaned && save(cleaned)}
+          className="btn-primary !py-2 !px-4 text-sm disabled:opacity-50"
+        >
+          <Save className="w-4 h-4" /> Enregistrer
+        </button>
+        {dirty && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setDraft(current);
+              setError(null);
+              setNotice(null);
+            }}
+            className="btn-secondary !py-2 !px-4 text-sm"
+          >
+            Annuler
+          </button>
+        )}
+        {current !== DEFAULT_TITLE && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => window.confirm('Revenir au titre d’origine ?') && save('')}
+            className="btn-secondary !py-2 !px-4 text-sm"
+          >
+            <RotateCcw className="w-4 h-4" /> Titre d’origine
+          </button>
+        )}
+      </div>
     </div>
   );
 }

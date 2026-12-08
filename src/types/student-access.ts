@@ -20,6 +20,8 @@ export interface StudentAccessPublic {
   token: string; // Token d'accès sécurisé dans l'URL (ex: PMTS-ACC-7K9F2M)
   student_name: string;
   registration_ref?: string; // Référence d'inscription (ex: PMTS-R5WM6ZNQ) si lié
+  student_code?: string; // Numéro d'étudiant généré (ex: SCMS-STU-7K9F2M)
+  password_hash?: string; // Empreinte SHA-256 du mot de passe d'accès
   assigned_course_ids: string[];
   assigned_courses: AssignedCourseSummary[];
   created_at: string;
@@ -48,6 +50,7 @@ export interface CreateStudentAccessInput {
   student_id_number?: string;
   registration_ref?: string;
   student_code?: string;
+  password?: string;
   assigned_course_ids: string[];
   expires_in_days?: number | null; // null si permanent
   notes?: string;

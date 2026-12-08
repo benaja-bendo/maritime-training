@@ -125,7 +125,7 @@ export default function ContactPage() {
 
         <div className="container-app relative z-10 grid grid-cols-1 lg:grid-cols-5 gap-10 items-start">
           {/* Bureau */}
-          <div className="lg:col-span-2 card p-6 sm:p-8 bg-white dark:bg-[#112240] border border-sky-100 dark:border-sky-950 shadow-md rounded-2xl">
+          <div id="location" className="lg:col-span-2 card p-6 sm:p-8 bg-white dark:bg-[#112240] border border-sky-100 dark:border-sky-950 shadow-md rounded-2xl scroll-mt-28">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6 pb-2 border-b border-slate-100 dark:border-slate-800">
               Our office
             </h2>
